@@ -1,69 +1,165 @@
 ---
 title: "Player Input Guide"
-description: "Learn how to handle player input."
+description: "Learn how to handle player input using Server Input Actions."
 authors:
-    - name: "Neil Revin"
+    - name: "Neil"
       url: https://itsneil.dev
-    - name: "Zoon20X"
 ---
 
-Hytale servers don't receive raw keyboard input. The client interprets keypresses and sends packets describing what action the player wants to perform. You need to intercept these packets or events to create custom behavior.
+<Callout type="warning">
+    Server Input Actions is a new feature and is only available in pre-release as of the time of writing this guide. Please use versions above 0.8.0-pre.8. 
 
-We can use the `SyncInteractionChains` to check when a player interacts. This has a few InteractionTypes, which are listed at the end of this guide.
+    This callout will be removed when the feature is released to release branch.
+</Callout>
 
-We can use the following code to intercept the SyncInteractionChains packet, and run our code whenever a user interacts using the "F" keybind.
+Server Input Actions let your plugin or Asset Pack declare a rebindable key and react to it on the server. The client reports three triggers: `Started`, `Completed`, and `Canceled`. A trigger can run an interaction, or your plugin can listen for it in Java.
+
+In this guide we'll make a **Greet** action. Pressing `G` sends `Hello!` to the player.
+
+<Callout type="info">
+    Both routes need an action asset in `Server/InputActions` and a translation entry. 
+</Callout>
+
+## How it works
+
+An input action is a JSON asset in `Server/InputActions`. Its ID is the file name, so `HMODGuide_Greet.json` becomes `HMODGuide_Greet`.
+
+| Trigger | Fires when |
+| --- | --- |
+| `Started` | the player presses the action |
+| `Completed` | the player releases it |
+| `Canceled` | the input is interrupted, for example by a menu |
+
+`Name` and `Description` are translation keys shown in the Controls settings. The key in the asset is only the default binding; players can rebind it to any key of their choosing.
+
+---
+
+## Route 1: Asset Editor
+
+This route runs an interaction when the action is pressed. This route does not use any Java code, experienced programmers may use the programming route instead for more control and flexibility.
+
+### 1. Create the interaction
+
+In the Asset Editor, open the **Server** folder and go to `Item/RootInteractions`. Create a new **RootInteraction** at `HMODGuide/Greet` with one interaction:
+
+```json
+{
+  "Interactions": [
+    {
+      "Type": "SendMessage",
+      "Message": "Hello!"
+    }
+  ]
+}
+```
+
+Set the interaction type to `SendMessage` and its `Message` to `Hello!`. `SendMessage` targets the player who triggered it by default.
+
+![RootInteraction with a SendMessage interaction - Properties View](/assets/guides/player-input-guide/asset-editor-interaction-1.png)
+![RootInteraction with a SendMessage interaction - JSON View](/assets/guides/player-input-guide/asset-editor-interaction-2.png)
+
+### 2. Create the input action
+
+Go to `Server/InputActions` and create a new **Input Action** asset (`InputActionDefinition`) named `HMODGuide_Greet`.
+
+Set these fields:
+
+| Field | Value |
+| --- | --- |
+| `Name` | `server.hmodguide.greet.name` |
+| `Description` | optional, `server.hmodguide.greet.description` |
+| `Keycode` | `G` |
+| `GamepadButton` | optional, for example `South` |
+| `Ctrl` / `Alt` / `Shift` | optional modifiers for the keyboard binding |
+
+Leave `Scancode` empty. Set only one of `Scancode` or `Keycode`.
+
+![Input Action asset properties](/assets/guides/player-input-guide/input-action-properties.png)
+
+### 3. Hook up the trigger
+
+Under `Interactions`, add `Started` and set it to `HMODGuide/Greet`.
+
+![Input Action Interaction](/assets/guides/player-input-guide/input-action-interaction.png)
+
+You may also add `Completed` or `Canceled` if you want to run an interaction when the player releases the key or cancels it.
+
+### 4. Add the translation
+
+Add the name and description to `Server/Languages/en-US/hmodguide.lang`:
+
+```
+server.hmodguide.greet.name = Greet
+server.hmodguide.greet.description = Say hello
+```
+
+### 5. Test
+
+Restart the world so the new assets load. Open **Settings -> Controls**, find **Greet**, and press `G`. You should see `Hello!` in chat.
+
+![The Greet action in the Controls settings](/assets/guides/player-input-guide/settings-controls.png)
+
+## Route 2: Programming
+
+This route keeps the asset, but handles the trigger in Java. This can be used to do a series of events, or run code that is not possible with Interactions.
+
+### 1. Create the input action
+
+Create `Server/InputActions/HMODGuide_Greet.json`:
+
+```json
+{
+  "Name": "server.hmodguide.greet.name",
+  "Description": "server.hmodguide.greet.description",
+  "Keycode": "G"
+}
+```
+
+### 2. Add the translation
+
+Add the same entries to `Server/Languages/en-US/hmodguide.lang`:
+
+```
+server.hmodguide.greet.name = Greet
+server.hmodguide.greet.description = Say hello
+```
+
+### 3. Listen for the action
+
+Register the trigger in your plugin's `setup()`:
 
 ```java
-public class PacketListener implements PacketWatcher {
-    @Override
-    public void accept(PacketHandler packetHandler, Packet packet) {
-        if (packet.getId() != 290) {
-            return;
-        }
-        SyncInteractionChains interactionChains = (SyncInteractionChains) packet;
-        SyncInteractionChain[] updates = interactionChains.updates;
+package dev.hytalemodding.hmodguide;
 
-        for (SyncInteractionChain item : updates) {
-            PlayerAuthentication playerAuthentication = packetHandler.getAuth();
-            String uuid = playerAuthentication.getUuid().toString();
-            InteractionType interactionType = item.interactionType;
-            if(interactionType == InteractionType.Use){
-                // code here
-            }
-        }
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+
+public class HMODGuide extends JavaPlugin {
+
+    @Override
+    protected void setup() {
+        this.registerInputAction(
+            PlayerInputActionEvent.Started.class,
+            "HMODGuide_Greet",
+            event -> event.getPlayerRefComponent().sendMessage(Message.raw("Hello!"))
+        );
     }
 }
 ```
 
+The action ID is the asset file name without `.json`.
 
-### Interaction Types
+### 4. Test
 
-You will majorly use the `Primary`, `Secondary` and `Use` interaction types. The `Primary` Interaction Type is triggered when a player left clicks, `Secondary` is triggered when a player right clicks, and `Use` is triggered when a player uses an item.
+Build and restart the server as usual. See [Build and Test Your Mod](./build-and-test). Press `G` and you should see `Hello!` in chat.
 
-Here's a list of all Interaction Types:
+To handle release or interruption, register `Completed.class` or `Canceled.class` the same way.
 
-- Primary (0)
-- Secondary (1)
-- Ability1 (2)
-- Ability2 (3)
-- Ability3 (4)
-- Use (5)
-- Pick (6)
-- Pickup (7)
-- CollisionEnter (8)
-- CollisionLeave (9)
-- Collision (10)
-- EntityStatEffect (11)
-- SwapTo (12)
-- SwapFrom (13)
-- Death (14)
-- Wielding (15)
-- ProjectileSpawn (16)
-- ProjectileHit (17)
-- ProjectileMiss (18)
-- ProjectileBounce (19)
-- Held (20)
-- HeldOffhand (21)
-- Equipped (22)
-- Dodge (23)
-- GameModeSwap (24)
+## Helpful Tips
+
+- Action IDs are global. Prefix them with your pack or plugin name to avoid collisions.
+- `Name` and `Description` are translation keys, not display text.
+- `Scancode` matches the physical key position, while `Keycode` matches the key on the player's layout.
+- `Started` does not repeat while the key is held. Use `Completed` if you need release behavior.
+- If you add `Interactions` and also register a listener, both will run.

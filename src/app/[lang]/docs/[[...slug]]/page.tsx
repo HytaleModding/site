@@ -14,6 +14,7 @@ import { branch } from "@/git-info.json";
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { ogLanguageBlacklist } from "@/lib/i18n";
+import { getMessages } from "@/lib/locale";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 
@@ -24,7 +25,9 @@ export default async function Page(
   const page = source.getPage(params.slug, params.lang);
   if (!page) notFound();
 
-  const messages = require(`@/../messages/${params.lang}.json`);
+  // Use the locale allow-list instead of interpolating a URL param into a
+  // module path.
+  const messages = getMessages(params.lang);
 
   const authors = page.data.authors;
   const loadedPageData = await page.data.load();

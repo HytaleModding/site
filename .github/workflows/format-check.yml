@@ -9,7 +9,6 @@ on:
       - main
 
 permissions:
-  pull-requests: write
   contents: read
 
 jobs:
@@ -20,6 +19,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

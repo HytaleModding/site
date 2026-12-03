@@ -1,0 +1,19 @@
+# Dependencies and build output are produced inside the image
+node_modules
+.next
+.content-cache
+.source
+coverage
+
+# Never bake local secrets or environment files into the image
+.env
+.env.*
+*.pem
+*.p12
+
+# Local editor / VCS noise (.git is copied explicitly for git-info.json)
+.github
+.vscode
+.idea
+.DS_Store
+*.log

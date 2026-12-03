@@ -18,6 +18,10 @@ COPY .git ./.git
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run build
 
+# The runtime image copies the whole app directory, so drop git metadata
+# (history, remotes, credentials) once the build no longer needs it.
+RUN rm -rf .git
+
 FROM oven/bun:alpine AS runner
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs

@@ -1,5 +1,5 @@
 import { readdir, readFile } from "fs/promises";
-import { join } from "path";
+import { join, resolve, sep } from "path";
 import matter from "gray-matter";
 
 const blogFilenamePattern = /^(\d{4})-(\d{2})-(.+)$/;
@@ -30,6 +30,38 @@ export type BlogRouteParams = {
 };
 
 const blogsPath = join(process.cwd(), "content", "blogs");
+
+function isSafePathSegment(value: string) {
+  return (
+    value.length > 0 &&
+    value !== "." &&
+    value !== ".." &&
+    !/[\\/\0]/.test(value)
+  );
+}
+
+function isValidRouteParams(params: BlogRouteParams) {
+  return (
+    /^\d{4}$/.test(params.year) &&
+    /^\d{2}$/.test(params.month) &&
+    isSafePathSegment(params.slug)
+  );
+}
+
+/**
+ * Resolves a path inside the blogs directory and refuses anything that would
+ * escape it. Route params are attacker-controlled, so they must never be used
+ * to build a filesystem path directly.
+ */
+function resolveBlogFile(relativePath: string): string | null {
+  const filePath = resolve(blogsPath, relativePath);
+
+  if (filePath !== blogsPath && !filePath.startsWith(`${blogsPath}${sep}`)) {
+    return null;
+  }
+
+  return filePath;
+}
 
 type CmsBlogFile = {
   path: string;
@@ -216,8 +248,15 @@ function getBlogPath(params: BlogRouteParams) {
   return `/news/${params.year}/${params.month}/${params.slug}`;
 }
 
-function getBlogFilePath(params: BlogRouteParams, extension: ".md" | ".mdx") {
-  return join(params.year, params.month, `${params.slug}${extension}`);
+function getBlogFilePath(
+  params: BlogRouteParams,
+  extension: ".md" | ".mdx",
+): string | null {
+  if (!isValidRouteParams(params)) return null;
+
+  return resolveBlogFile(
+    join(params.year, params.month, `${params.slug}${extension}`),
+  );
 }
 
 async function collectMarkdownFiles(directory: string): Promise<string[]> {
@@ -341,6 +380,8 @@ export async function getBlogs(): Promise<BlogOverview[]> {
 }
 
 export async function getBlog(params: BlogRouteParams) {
+  if (!isValidRouteParams(params)) return null;
+
   const cmsFiles = await fetchCmsBlogs();
   const cmsFile = cmsFiles.find((file) => {
     const cmsParams = getRouteParamsFromCms(file);
@@ -364,16 +405,13 @@ export async function getBlog(params: BlogRouteParams) {
   const files = [
     getBlogFilePath(params, ".mdx"),
     getBlogFilePath(params, ".md"),
-    `${params.year}-${params.month}-${params.slug}.mdx`,
-    `${params.year}-${params.month}-${params.slug}.md`,
-  ];
+    resolveBlogFile(`${params.year}-${params.month}-${params.slug}.mdx`),
+    resolveBlogFile(`${params.year}-${params.month}-${params.slug}.md`),
+  ].filter((file): file is string => file !== null);
 
   for (const file of files) {
     try {
-      const source = await readFile(
-        join(process.cwd(), "content", "blogs", file),
-        "utf-8",
-      );
+      const source = await readFile(file, "utf-8");
       const { data, content } = matter(source);
 
       return {

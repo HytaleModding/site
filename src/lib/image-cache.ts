@@ -172,7 +172,10 @@ async function saveImageToDisk({
   headers: Headers;
 }): Promise<void> {
   console.log(`[Image Cache] Saving image to disk cache: ${cacheKey}`);
-  const ext = url.split(".").pop() || "png";
+  const requestedExt = (url.split(".").pop() || "png").toLowerCase();
+  // Only use known image extensions so a crafted URL cannot inject path
+  // separators into the cache filename.
+  const ext = types[requestedExt] ? requestedExt : "png";
   const filePath = join(CACHE_DIR, `${cacheKey}.${ext}`);
 
   const imageWritePromise = writeFile(filePath, Buffer.from(arrayBuffer));
@@ -183,7 +186,12 @@ async function saveImageToDisk({
         url,
         status,
         statusText,
-        headers: Object.fromEntries(headers.entries()),
+        // Never replay cookies from cached upstream responses.
+        headers: Object.fromEntries(
+          [...headers.entries()].filter(
+            ([name]) => name.toLowerCase() !== "set-cookie",
+          ),
+        ),
         timestamp: Date.now(),
       },
       null,
