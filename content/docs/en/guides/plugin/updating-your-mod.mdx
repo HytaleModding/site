@@ -1,0 +1,62 @@
+---
+title: "Updating Your Mod"
+description: "Learn how to keep your mod up to date with Hytale's API changes."
+authors:
+    - name: "Neil"
+      url: "https://itsneil.dev"
+---
+
+Hytale is in Early Access, and thus, it is expected that the API will change over time. This means that your mod may break when Hytale updates, and you will need to update your mod to be compatible with the new API.
+
+This guide covers how to keep your mod up to date for both Asset Packs & Server Plugins. It is recommended to read this guide before starting to update your mod, as it will help you understand the process and avoid common pitfalls.
+
+## Why do I see a alert for my Mod?
+
+On the Mods page in the Settings of a World, if you see a Red Triangle Icon under the version, this means that your mod is not compatible with the current version of Hytale. 
+
+![Red Triangle Icon](/assets/guides/updating-your-mod/outdated-target-version.png)
+
+This is because of a configuration set in your `manifest.json`. This is the file that exists in the root of your mod's folder. 
+
+Open your `manifest.json`, and look for `ServerVersion`. Your `manifest.json` will look something like this:
+
+```json
+{
+  "Group": "HytaleModding",
+  "Name": "HMODGuide",
+  "Version": "1.0.0",
+  "Authors": [],
+  "ServerVersion": ">=0.8.0-pre <0.9.0", // [!code focus] [!code highlight]
+  "Dependencies": {},
+  "OptionalDependencies": {},
+  "LoadBefore": {},
+  "DisabledByDefault": false,
+  "IncludesAssetPack": false,
+  "SubPlugins": []
+}
+```
+
+### What do these numbers mean?
+
+Hytale uses [Semantic Versioning](https://semver.org/) for its versioning. This means that the version number is in the format of `MAJOR.MINOR.PATCH`.
+
+Your mod needs to inform Hytale what version it was made for, and that is what the `ServerVersion` field is for. Let's break it down:
+
+- `>=0.8.0-pre` means that your mod is compatible with Hytale version 0.8.0-pre and above. (Greater than or equal to 0.8.0-pre)
+- `<0.9.0` means that your mod is compatible with Hytale version 0.9.0 and below. (Less than 0.9.0)
+
+Adding both of these together means that your mod is compatible with Hytale version 0.8.0-pre and above, but below 0.9.0. Which is all of Update 8.
+
+For each update, generally, you need to increase both the minimum and maximum version numbers. For example, if your mod was made for Update 8, and Hytale has now released Update 9, you would need to change your `ServerVersion` to:
+
+```json
+"ServerVersion": ">=0.9.0-pre <0.10.0"
+```
+
+## Java API Changes
+
+You need to update your `pom.xml` or `build.gradle` file to use the new version of the Hytale API. This is done by changing the version number in the dependency. 
+
+After updating the version number, you will need to recompile your mod. Refer to the [Build and Test Guide](build-and-test.mdx) for instructions on how to do this.
+
+If the build fails, this means that the API has changed and you will need to update your code to be compatible with the new API. Usually, if a method is removed, it will be replaced with a new method that allows you to do the same thing.
