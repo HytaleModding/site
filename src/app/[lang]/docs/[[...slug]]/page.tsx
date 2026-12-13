@@ -49,12 +49,6 @@ export default async function Page(
             style: "clerk",
           }}
           full={page.data.full}
-          editOnGithub={{
-            owner: "HytaleModding",
-            repo: "site",
-            path: `content/docs/${page.path}`,
-            sha: branch,
-          }}
         >
           <DocsTitle>{page.data.title}</DocsTitle>
           <DocsDescription className="mb-0">
