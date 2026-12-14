@@ -1,0 +1,95 @@
+---
+title: Setting Player Display Names
+description: Give players a custom display name and nameplate color in your Hytale plugin.
+authors:
+    - name: "Neil"
+      link: "https://itsneil.dev"
+---
+
+A display name is the name your server shows for a player. Changing it does not change the player's Hytale username or UUID. You should use the UUID for permissions, moderation, and saved player data, as recommended.
+
+If you haven't registered an event before, see [Creating Events Listeners](./creating-events).
+
+## Setting a Display Name
+
+Set the `PersistentDisplayName` component on the player's entity. The server uses it to update the runtime `DisplayNameComponent` and refresh the player's nameplate. You can also use `putComponent` so the same code works whether the player already has a custom name or not.
+
+The following listener adds the **[Kweebec Burner]** tag before each player's username when they become ready. For example, `Neil` is displayed as `[Kweebec Burner] Neil`. Build the display name from `PlayerRef.getUsername()` so the tag doesn't stack if the event fires again.
+
+```java
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
+import com.hypixel.hytale.server.core.modules.entity.component.PersistentDisplayName;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+
+public final class PlayerDisplayNames {
+    public static void onPlayerReady(PlayerReadyEvent event) {
+        Ref<EntityStore> ref = event.getPlayerRef();
+        if (!ref.isValid()) {
+            return;
+        }
+
+        Store<EntityStore> store = ref.getStore();
+        store.getExternalData().getWorld().execute(() -> {
+            if (!ref.isValid()) {
+                return;
+            }
+
+            PlayerRef player = store.getComponent(ref, PlayerRef.getComponentType());
+            if (player == null) {
+                return;
+            }
+
+            String displayName = "[Kweebec Burner] " + player.getUsername();
+            store.putComponent(
+                ref,
+                PersistentDisplayName.getComponentType(),
+                new PersistentDisplayName(Message.raw(displayName))
+            );
+        });
+    }
+}
+```
+
+### Registering the Listener
+
+In your main plugin class, register the listener in `setup()`:
+
+```java
+@Override
+public void setup() {
+    this.getEventRegistry().registerGlobal(
+        PlayerReadyEvent.class,
+        PlayerDisplayNames::onPlayerReady
+    );
+}
+```
+
+## Resetting the Display Name
+
+Remove the custom component on the player's world thread to return to the default name:
+
+```java
+store.tryRemoveComponent(ref, PersistentDisplayName.getComponentType());
+```
+
+## Coloring the Nameplate
+
+We can use `Nameplate.setColor` to set a color, it changes the color above the player's head and in the map's player list. It does not change the name text or configure your chat formatting. See [Chat Formatting](./chat-formatting) for chat formatting.
+
+To color a player who already has a nameplate, run this on their world thread:
+
+```java
+import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.server.core.entity.nameplate.Nameplate;
+
+Nameplate nameplate = store.getComponent(ref, Nameplate.getComponentType());
+if (nameplate != null) {
+    nameplate.setColor(new Color((byte) 255, (byte) 190, (byte) 76));
+}
+```
+
+Use `nameplate.setColor((Color) null)` to clear the custom color. 
