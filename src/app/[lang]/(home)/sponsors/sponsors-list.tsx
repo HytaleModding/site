@@ -110,7 +110,7 @@ export function SponsorsList() {
         </div>
       </div>
 
-      <ViewTransition update="blur-scale-transition">
+      <ViewTransition update="scale-fade-transition">
         <div className="flex flex-wrap justify-center gap-2 pt-2">
           {state === "loading" && (
             <p className="text-muted-foreground">{messages.misc.loading}</p>

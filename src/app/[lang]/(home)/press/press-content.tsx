@@ -42,7 +42,7 @@ export function PressContent() {
       <GitInfoButton />
       <Spotlight />
       <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-16 sm:py-24">
-        <ViewTransition name="hero" share="blur-scale-transition">
+        <ViewTransition name="hero" share="scale-fade-transition">
           <header className="space-y-6">
             <h1 className="text-5xl font-semibold tracking-tight">
               {press.title}

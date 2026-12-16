@@ -60,7 +60,7 @@ export function GrantsHero() {
               />
             </div>
           </motion.div>
-          <ViewTransition name="hero" share="blur-scale-transition">
+          <ViewTransition name="hero" share="scale-fade-transition">
             <h1 className="text-4xl font-bold lg:text-7xl">
               HytaleModding Grant Program
             </h1>

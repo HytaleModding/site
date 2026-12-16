@@ -89,7 +89,7 @@ export default async function HomePage({
             </span>
             <ArrowRightIcon className="size-4 shrink-0" />
           </Link> */}
-          <ViewTransition name="hero" share="blur-scale-transition">
+          <ViewTransition name="hero" share="scale-fade-transition">
             <div className="space-y-6">
               <h1 className="font-display text-4xl font-semibold text-balance sm:text-5xl md:text-7xl">
                 <span className="block">

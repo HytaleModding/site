@@ -42,7 +42,7 @@ export default async function Page(
         fill
         className="mask pointer-events-none fixed inset-0 -z-10 hidden h-screen w-screen mask-b-from-50% mask-b-to-transparent mask-b-to-85% object-cover opacity-50 not-md:hidden! not-dark:hidden! in-[.official]:block"
       />
-      <ViewTransition share="blur-scale-transition" name="docs-page">
+      <ViewTransition default="none">
         <DocsPage
           toc={loadedPageData.toc}
           tableOfContent={{

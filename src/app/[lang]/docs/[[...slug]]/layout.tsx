@@ -24,7 +24,7 @@ export default async function Layout({
   });
 
   return (
-    <ViewTransition name="docs-layout">
+    <ViewTransition default="none">
       <div
         className={slug?.includes("official-documentation") ? "official" : ""}
       >

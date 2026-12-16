@@ -126,11 +126,11 @@ export default async function NewsPostPage({
           Back to News
         </Link>
 
-        <ViewTransition name="hero" share="blur-scale-transition">
+        <ViewTransition name="hero" share="scale-fade-transition">
           <header className="blogs-post-header space-y-5">
             <ViewTransition
               name={`blog-${year}-${month}-${slug}`}
-              share="blur-scale-transition"
+              share="scale-fade-transition"
             >
               <div className="space-y-5">
                 <h1 className="font-display text-3xl font-semibold text-balance md:text-5xl">

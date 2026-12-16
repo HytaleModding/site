@@ -1,37 +1,55 @@
-::view-transition-group(.blur-scale-transition) {
-}
-::view-transition-old(.blur-scale-transition) {
-  animation: blur-scale-fade-out 0.3s cubic-bezier(0.455, 0.03, 0.515, 0.955);
-  animation-fill-mode: forwards;
-}
-::view-transition-new(.blur-scale-transition) {
-  animation: blur-scale-fade-in 0.5s cubic-bezier(0.455, 0.03, 0.515, 0.955);
-  animation-fill-mode: forwards;
+::view-transition-group(.scale-fade-transition) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@keyframes blur-scale-fade-out {
-  from {
-    filter: blur(0);
-    transform: scale(1);
-    opacity: 1;
-  }
+::view-transition-old(.scale-fade-transition) {
+  animation-name: scale-fade-out;
+  animation-fill-mode: both;
+}
+
+::view-transition-new(.scale-fade-transition) {
+  animation-name: scale-fade-in;
+  animation-fill-mode: both;
+}
+
+@keyframes scale-fade-out {
   to {
-    filter: blur(4px);
     transform: scale(1.05);
     opacity: 0;
   }
 }
 
-@keyframes blur-scale-fade-in {
+@keyframes scale-fade-in {
   from {
-    filter: blur(4px);
     transform: scale(0.95);
     opacity: 0;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.scale-fade-transition) {
+    animation-name: none;
+  }
+
+  ::view-transition-old(.scale-fade-transition) {
+    animation-name: fade-out;
+  }
+
+  ::view-transition-new(.scale-fade-transition) {
+    animation-name: fade-in;
+  }
+}
+
+@keyframes fade-out {
   to {
-    filter: blur(0);
-    transform: scale(1);
-    opacity: 1;
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 

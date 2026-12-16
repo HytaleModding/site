@@ -31,7 +31,7 @@ export default async function NewsPage() {
       </div>
 
       <div className="container mx-auto flex w-full flex-1 flex-col px-6 py-16 lg:px-12 lg:py-20">
-        <ViewTransition name="hero" share="blur-scale-transition">
+        <ViewTransition name="hero" share="scale-fade-transition">
           <div className="mx-auto max-w-4xl space-y-4 text-center">
             <h1 className="font-display text-4xl leading-normal font-semibold text-balance md:text-6xl">
               HytaleModding News
@@ -51,7 +51,7 @@ export default async function NewsPage() {
               <ViewTransition
                 key={blog.path}
                 name={`blog-${blog.year}-${blog.month}-${blog.slug}`}
-                share="blur-scale-transition"
+                share="scale-fade-transition"
               >
                 <Link
                   href={blog.path}

@@ -41,7 +41,7 @@ export function BlogsSection({
             <ViewTransition
               key={blog.path}
               name={`home-blog-${blog.year}-${blog.month}-${blog.slug}`}
-              share="blur-scale-transition"
+              share="scale-fade-transition"
             >
               <Link
                 href={blog.path}
