@@ -29,6 +29,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/messages ./messages
 COPY --from=builder /app/content ./content
+COPY --from=builder --chown=nextjs:nodejs /app/.source ./.source
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 
 USER nextjs
