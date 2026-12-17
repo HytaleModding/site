@@ -1,0 +1,296 @@
+---
+title: Itemization
+description: Configure item tiers, affixes, roll profiles, augments and gear sets in the Asset Editor.
+authors:
+  - name: Neil
+    url: https://itsneil.dev
+---
+
+<Callout type="warning">
+  Itemization is a work in progress system. The features described in this guide are available in version `v0.9.0-pre.2` (Update 9, Pre-Release Part 2).
+</Callout>
+
+Itemization lets you add bonuses called **affixes** to equipment. Two copies of the same helmet can have different bonuses, such as increased critical chance or reduced stamina consumption while guarding.
+
+This guide covers how to enable affixes on an item, configure random drops, upgrade equipment at an itemization bench and apply bonuses for wearing a matching set.
+
+## Setup
+
+Open your [asset pack](../../official-documentation/worldgen/pack-tutorial/asset-packs) in the **Asset Editor**. The examples use a helmet called `Falcon_Head` that inherits the Iron Helm's properties.
+
+1. Under **Server → Item**, create an **Item** with the ID `Falcon_Head`.
+2. Set **Parent** to `Armor_Iron_Head` and save the item.
+
+If you already have a weapon or piece of armor, use its ID in place of `Falcon_Head`. Affixes apply while the armor is equipped or the weapon is in the active hand or utility slot.
+
+## Enabling Affixes on an Item
+
+Select your item and expand **Itemization** in the **Properties** view. To allow a player to add an affix at a bench, the item needs a tier with a free slot and a pool containing a compatible affix.
+
+| Property | Description |
+| --- | --- |
+| **DefaultItemTierId** | The starting tier for items created without a roll profile, including crafted items. |
+| **AffixPoolIds** | The pools the server draws from when adding or rolling random affixes. |
+| **ItemTierUpgrades** | The tiers the item can upgrade to, in order, and the cost of each upgrade. |
+| **GearSetId** | The armor set this item counts toward when equipped. |
+
+The screenshot shows the completed helmet. Only **DefaultItemTierId** and **AffixPoolIds** are needed for the first example.
+
+![Falcon Helm itemization settings with Falcon_I as the default tier, Falcon_II as the upgrade and Falcon_Pool selected](/assets/guides/itemization/itemization.png)
+
+### Creating an Affix Category and Item Tier
+
+An affix category determines which slot an affix uses. The item tier determines how many slots each category has.
+
+In the Asset Editor, open **Server → Itemization**. Save each asset before referencing it in another asset.
+
+Under **AffixCategory**, create `Falcon_Trait`. Set **Name** to `server.falcon.Falcon_Trait` and **TooltipDisplayOrder** to `1`. Affixes in the same category compete for the same kind of slot.
+
+![Falcon_Trait affix category with its name key and tooltip display order of 1](/assets/guides/itemization/tier.png)
+
+Under **ItemTier**, create `Falcon_I`. Set **Name** to `server.falcon.Falcon_I`. Expand **SlotCountByAffixCategory** and add an entry with `Falcon_Trait` as the key and `1` as the value.
+
+Return to your item. Under **Itemization**, set **DefaultItemTierId** to `Falcon_I` and save. Leave **AffixPoolIds** empty for now.
+
+The helmet now has one empty `Falcon_Trait` slot. Categories omitted from **SlotCountByAffixCategory** have no slots.
+
+## Creating a Custom Affix
+
+At rank 1, `Falcon_Keen` adds 2 to 5 percentage points to the wearer's critical chance.
+
+Under **Server → Itemization → Affix**, create `Falcon_Keen`. Set **AffixCategoryId** to `Falcon_Trait` and **Weight** to `3`. The server uses **Weight** to select between eligible affixes.
+
+### Configuring Affix Ranks
+
+Expand **AffixRanks** and add an entry with key `1`. Inside it, add `Falcon_I` to **CompatibleItemTierIds**. Leave the rank's **Weight** at `1`.
+
+Each rank has its own value range and list of compatible tiers. For now, only configure rank 1 for `Falcon_I`. The [upgrade section](#configuring-tier-and-rank-upgrades) covers the second rank shown below.
+
+![Keen rank 1 accepts both tiers, while rank 2 requires Falcon_II](/assets/guides/itemization/rank.png)
+
+### Setting the Effect and Value Range
+
+Set **Effect → Type** to `Stat`. For a different bonus, see the [Affix Effect Reference](#affix-effect-reference) for the available types or the [Entity Stat Reference](#entity-stat-reference) for other stats you can modify.
+
+| Property | Value | Purpose |
+| --- | --- | --- |
+| **EntityStatId** | `CriticalChance` | The stat modified by Keen. |
+| **CalculationType** | `Additive` | Adds to the stat's maximum. Critical chance starts at zero. |
+| **ValueFormat** | `Percent` | Displays 0.02 as 2% in the tooltip. |
+| **AffixRankValueRanges** | Key `1`, values `0.02` and `0.05` | Sets the endpoints for rank 1. |
+| **ValueStep** | `0.01` | Rolls in increments of one percentage point. |
+
+![Keen uses additive critical chance with a step of 0.01 and a separate range for each rank](/assets/guides/itemization/effect.png)
+
+Save the affix. With a step of `0.01`, rank 1 has four equally likely values, **2%, 3%, 4% and 5%**.
+
+<Callout type="warning">
+  The default `ValueStep` is `1`. At that step, both `0.02` and `0.05` round to zero.
+</Callout>
+
+### Assigning an Affix Pool
+
+1. Under **Server → Itemization → AffixPool**, create `Falcon_Pool`.
+2. Add `Falcon_Keen` to **AffixIds** and save the pool.
+3. Return to **Item → Falcon_Head**. Expand **Itemization** and add `Falcon_Pool` to **AffixPoolIds**. Keep **DefaultItemTierId** set to `Falcon_I`.
+4. Save the item.
+
+## Testing an Affix
+
+Load the pack in a test world with builder permissions. Select a new helmet from the Creative inventory and hover over it. **Empty affix slot** means the helmet can receive a bonus. Assigning the pool alone doesn't roll one.
+
+If the tooltip displays translation keys, add the [English translations](#adding-translations). The Falcon set bonus shown below appears after you [assign the gear set](#creating-a-gear-set).
+
+![Tempered Falcon Helm with one empty affix slot and 100 maximum durability](/assets/guides/itemization/tooltip.png)
+
+With the helmet selected in your hotbar, run the following command in chat.
+
+```text
+/itemization addaffix Falcon_Keen
+```
+
+The tooltip should now show a critical chance bonus between 2% and 5%. Equip the helmet to apply the bonus. Keep this helmet for [testing upgrades](#testing-upgrades).
+
+If the command fails on a new helmet, check that `Falcon_Pool` contains `Falcon_Keen`, that Keen uses the `Falcon_Trait` category and that rank 1 lists `Falcon_I` as a compatible tier.
+
+## Configuring Affix Weights
+
+Create a second **Affix** named `Falcon_Steady` with the same settings as Keen. Set **Weight** to `1` and **Effect → EntityStatId** to `GuardEfficiency`. Save the affix.
+
+Steady reduces the stamina spent guarding by 2% to 5%. You can use another [entity stat](#entity-stat-reference) without changing the weight.
+
+![Falcon_Steady has weight 1 and adds Guard Efficiency as a percentage](/assets/guides/itemization/weights.png)
+
+Open `Falcon_Pool`, add `Falcon_Steady` to **AffixIds** alongside `Falcon_Keen` and save.
+
+![Falcon_Pool lists Falcon_Keen and Falcon_Steady as its two affixes](/assets/guides/itemization/pool.png)
+
+When both affixes are eligible, Keen has a 75% chance to roll and Steady has a 25% chance. The server divides each weight by the total weight of eligible affixes. An affix listed in multiple pools counts once.
+
+## Generating Loot with a Roll Profile
+
+A roll profile selects the item tier and the number of random affixes when the server creates a drop. This profile always gives the helmet one rank 1 affix.
+
+Under **Server → Itemization → RollProfile**, create `Falcon_Start`. Add one entry to each list.
+
+| List | Entry | Weight |
+| --- | --- | --- |
+| **ItemTierWeights** | **ItemTierId** = `Falcon_I` | `1` |
+| **RolledAffixCountWeights** | **Count** = `1` | `1` |
+
+![Falcon_Start rolls Falcon_I and one random affix, each with weight 1](/assets/guides/itemization/profile.png)
+
+Save the profile and test it in chat. Each run generates a fresh helmet with one random trait.
+
+```text
+/itemization give Falcon_Head Falcon_Start
+```
+
+For loot, open **Server → Drops** and create an **ItemDropList** named `Falcon_Loot`. Set **Container → Type** to **Single**. Under **Item**, select `Falcon_Head` for **ItemId** and `Falcon_Start` for **RollProfileId**. Save and select this drop list on your loot source. Each dropped copy rolls separately.
+
+### Adding Fixed Affixes
+
+To guarantee Keen on every drop, add an entry to **FixedAffixes** in `Falcon_Start`. Set **AffixId** to `Falcon_Keen`, **Rank** to `1` and **RolledAffixCountWeights → Count** to `0`. The bonus still varies from 2% to 5%. Set **Rank** to `0` to let the server choose a compatible rank.
+
+The server assigns fixed affixes first. They can come from outside the item's pools, but each still requires a compatible rank and a free slot. **Count** specifies how many additional random affixes to roll. On `Falcon_I`, Keen already occupies the only slot.
+
+**RolledAffixTagPattern** filters the profile's random selections. It doesn't affect fixed affixes or bench actions.
+
+## Configuring Tier and Rank Upgrades
+
+Upgrading the helmet to `Falcon_II` unlocks a second affix slot and allows rank 2 affixes. Existing affixes keep their rank until a player upgrades them separately.
+
+1. Create a second **ItemTier** named `Falcon_II`. Set **Name** to `server.falcon.Falcon_II`. In **SlotCountByAffixCategory**, give `Falcon_Trait` two slots.
+2. In **Falcon_Keen** and **Falcon_Steady**, add `Falcon_II` to rank 1's **CompatibleItemTierIds**. Keep `Falcon_I` in the list.
+3. In both **Falcon_Keen** and **Falcon_Steady**, add rank `2` with only `Falcon_II` in **CompatibleItemTierIds**. Under **Effect → AffixRankValueRanges**, add key `2` with values `0.06` and `0.09`. Save both affixes.
+4. On **Falcon_Head**, expand **Itemization → ItemTierUpgrades** and add an entry keyed by `Falcon_II`. Set **ExtraMaxDurability** to `20`. Add a **Materials** entry with **ItemId** set to `Ingredient_Bar_Iron` and **Quantity** set to `2`.
+
+The order of **ItemTierUpgrades** determines the upgrade path. Keep the starting tier in **DefaultItemTierId**. Each upgrade preserves existing bonuses. On a breakable item, the extra durability increases both current and maximum durability.
+
+Upgrading an affix keeps its relative roll. For example, 4% is the third of four possible values at rank 1. At rank 2, the third value is 8%.
+
+To change the item's displayed quality, open `Falcon_II` and add key `2` with value `Rare` to **QualityByAffixCount**. The server checks the highest reachable tier's map. Counts missing from that map use the item's original quality.
+
+![Falcon_II allows two Falcon_Trait slots and sets quality to Rare at two affixes](/assets/guides/itemization/upgrade.png)
+
+## Itemization Benches and Augments
+
+### Creating the Bench
+
+Under **Server → Item**, create `Falcon_Bench` with **Parent** set to `Bench_WorkBench`. Expand **BlockType** and configure these properties.
+
+| Property | Setting |
+| --- | --- |
+| **Bench** | Use **Crafting** and set **Id** to `Falcon_Bench`. Keep a **Categories** list, which can be empty. |
+| **BlockEntity → Components** | Ensure **BenchBlock** is present. |
+| **Interactions → Use → Interactions** | Set the use interaction's **Type** to `OpenItemizationBench`. |
+
+![Falcon Bench model and block properties in the Asset Editor](/assets/guides/itemization/bench.png)
+
+Save the bench. If it opens the crafting window, check that the **Use** interaction is set to `OpenItemizationBench`.
+
+### Creating Augment Items
+
+Create an **Item** called `Falcon_AddAffix`. Select `Icons/ItemsGenerated/Scroll_Add_Affix.png` for **Icon** and set **MaxStack** to `10`. Expand **ItemizationAugment → Action** and choose **AddAffix** as the **Type**. Save the scroll.
+
+![Itemization Augment action set to AddAffix](/assets/guides/itemization/scroll.png)
+
+Create the remaining scrolls the same way. For each item ID, use `Falcon_` followed by the action type, such as `Falcon_UpgradeItemTier`.
+
+| Action type | What happens |
+| --- | --- |
+| `UpgradeItemTier` | Moves to the next tier and keeps all existing affixes. |
+| `AddAffix` | Fills one free slot with an eligible affix the item doesn't have. |
+| `UpgradeAffixRank` | Picks a random eligible affix and advances it one rank, keeping its roll. The next defined rank must support the current tier. |
+| `RerollAffix` | Replaces a random eligible affix with one from the same category and rolls its rank and value again. The same affix can roll twice in a row. |
+| `RerollAffixValues` | Rerolls every ranged value while keeping affix IDs and ranks. |
+
+### Testing Upgrades
+
+Use the Tempered helmet from [Testing an Affix](#testing-an-affix). If its only slot is empty, select the helmet in your hotbar and run `/itemization addaffix Falcon_Keen`. A tier upgrade adds a slot, so a helmet that starts with no affixes will still have none after the upgrade.
+
+Place `Falcon_Bench` and open it. Put the helmet in **Item** and `Falcon_UpgradeItemTier` in **Augment**. Bring two iron bars in Survival.
+
+![Falcon Bench showing the helmet, tier upgrade scroll, iron bar requirement and Apply button](/assets/guides/itemization/bench-preview.png)
+
+1. Select **Apply**. The helmet becomes Masterwork and gains a second slot. Keen stays at rank 1.
+2. Replace the tier scroll with `Falcon_UpgradeAffixRank` and select **Apply** again. Hold **Left Alt** while inspecting the helmet to see the rank and range.
+
+![Masterwork Falcon Helm with 9% critical chance at rank 2 of 2, one empty slot and 120 maximum durability](/assets/guides/itemization/upgraded.png)
+
+The tooltip shows **Rank 2/2** and one empty slot. Keen is at its highest rank, and the helmet still has room for a second affix.
+
+Use `Falcon_AddAffix` to fill the second slot with Steady. With both traits present, the helmet should display Rare quality. `Falcon_RerollAffixValues` rerolls both values while preserving the affixes and their ranks.
+
+Each successful action consumes one scroll. Creative mode waives the material cost. With both slots filled, `RerollAffix` can only roll the same affix again because the other affix in the pool is already on the helmet.
+
+## Creating a Gear Set
+
+Equipping the Falcon Helm and Falcon Cuirass together increases maximum health by 10.
+
+Under **Server → Itemization → GearSet**, create `Falcon_Set`. Set **Name** to `server.falcon.Falcon_Set`.
+
+1. Add key `2` to **Bonuses**. Inside that entry, add `Health` to **StatModifiers**.
+2. Add a modifier with **CalculationType** set to **Additive** and **Amount** set to `10`. Save the set.
+3. Create an **Item** called `Falcon_Chest` with **Parent** set to `Armor_Iron_Chest`.
+4. On both the helmet and chest piece, set **Itemization → GearSetId** to `Falcon_Set`. Child items don't inherit this field.
+
+![Falcon_Set grants 10 maximum health at two equipped pieces](/assets/guides/itemization/set.png)
+
+Equip both pieces, then replace the Falcon Cuirass with an Iron Cuirass. Both chest pieces have the same base stats, so the 10 health you lose comes from the set bonus.
+
+Only equipped armor counts toward a set. Each key in **Bonuses** is a minimum piece count. If you add a third piece and a bonus at `3`, wearing all three pieces grants both bonuses.
+
+For a different set bonus, choose another [entity stat](#entity-stat-reference) under **StatModifiers**. For example, an additive `CriticalChance` modifier of `0.05` grants five percentage points of critical chance.
+
+## Adding Translations
+
+In the Asset Editor, open your pack's English **Language** asset under **Server → Languages → en-US**. Use the text view for `server.lang` and add the entries you need. Keep existing translations.
+
+```text
+falcon.Falcon_Trait = Trait
+falcon.Falcon_I = Tempered
+falcon.Falcon_II = Masterwork
+falcon.Falcon_Set = Falcon
+falcon.Falcon_Head = Falcon Helm
+falcon.Falcon_Chest = Falcon Cuirass
+falcon.Falcon_AddAffix = Scroll of Add Affix
+falcon.Falcon_RerollAffix = Scroll of Reroll Affix
+falcon.Falcon_RerollAffixValues = Scroll of Reroll Affix Values
+falcon.Falcon_UpgradeAffixRank = Scroll of Upgrade Affix Rank
+falcon.Falcon_UpgradeItemTier = Scroll of Upgrade Item Tier
+falcon.Falcon_Bench = Falcon Bench
+```
+
+For each new item, set **TranslationProperties → Name** to `server.falcon.` followed by its ID, for example `server.falcon.Falcon_Head`. The category, tiers and gear set already use their own **Name** fields. If you used an existing item, keep its original name.
+
+## Affix Effect Reference
+
+Each affix has one `Effect`. All types except `EntityEffect` use `AffixRankValueRanges` and a positive `ValueStep`. The second endpoint represents the best roll, so a drain reduction can use `[-0.05, -0.15]` with a step of `0.01`.
+
+| `Type` | Fields and behavior |
+| --- | --- |
+| `Stat` | Set `EntityStatId`. `Additive` increases the stat maximum by the value. `Multiplicative` increases it by a fraction. |
+| `Damage` | Set `DamageCauseId`. `Additive` adds damage of that cause to damaging attacks. `Multiplicative` scales damage of that cause and its children. |
+| `DamageClass` | Set `DamageClass` to match the attack calculator's class. The fractional bonus stacks additively with percentage damage bonuses. |
+| `DamageResistance` | Set `DamageCauseId`. `Flat` subtracts incoming damage and `Percent` reduces it by a fraction. |
+| `EntityStatOnHit` | For each target with stats that the attack hits, the attacker gains a `Flat` amount of `EntityStatId` or a `Percent` of its range. |
+| `Regen` | Set `EntityStatId` and `Direction` (`Gain` or `Drain`). `Flat` changes the amount per second and `Percent` scales it. Negative drain bonuses slow the drain. |
+| `EntityEffect` | Set `EntityEffectId` to grant an effect while equipped. Omit ranges and step. An existing effect from another source is left alone. |
+
+For example, to restore health per target hit, choose **EntityStatOnHit**, set **EntityStatId** to `Health` and **CalculationType** to `Flat`. Give rank 1 a range of 1 to 3 and a step of 1. Hitting three targets with a roll of 2 restores 6 health.
+
+## Entity Stat Reference
+
+The following examples show how an `Additive` modifier of `0.10` affects each stat at its default value.
+
+| `EntityStatId` | Base | Result |
+| --- | --- | --- |
+| `CriticalChance` | 0 | 10% chance to critically hit on eligible attacks |
+| `CriticalDamage` | 1.5 | Critical hits deal 1.6 times normal damage |
+| `GuardEfficiency` | 0 | Guarding spends 10% less stamina |
+| `AbilityCostReduction` | 0 | Ability cost multiplier falls to 0.9 |
+| `AbilityCooldownReduction` | 0 | Ability cooldown multiplier falls to 0.9 |
+| `KnockbackResistance` | 0 | Incoming knockback falls by 10% |
+
+For a stat that starts at zero, use `Additive` to give it a base bonus. To turn Steady into a knockback resistance trait, change just its `EntityStatId` to `KnockbackResistance`. Its ranks, percentage formatting and pool weight can stay the same.
