@@ -30,8 +30,9 @@ const promises: Promise<Buffer>[] = [];
   // promises.push(readFile(join(process.cwd(), "assets/geist/Geist-Black.otf")));
   // promises.push(readFile(join(process.cwd(), "assets/geist/Geist-BlackItalic.otf")));
 
-  promises.push(readFile(join(process.cwd(), "public/branding/logo-light-348.png")));
-  promises.push(readFile(join(process.cwd(), "public/assets/official-documentation/background/content-lower.webp")));
+  promises.push(readFile(join(process.cwd(), "public/og.png")));
+  promises.push(readFile(join(process.cwd(), "public/branding/hytale/hytale-logo-white.svg")));
+  promises.push(readFile(join(process.cwd(), "public/assets/official-documentation/background/content-lower.png")));
 }
 
 export async function GET(
@@ -71,17 +72,18 @@ export async function GET(
     // BlackItalic,
 
     logoImage,
+    hytaleLogo,
     contentLowerImage,
   ] = await Promise.all(promises);
 
   const isOfficialDocumentation = slug.includes("official-documentation");
   const backgroundImage = isOfficialDocumentation
-    ? `data:image/png;base64,${Buffer.from(contentLowerImage).toString("base64")}`
+    ? `data:image/png;base64,${contentLowerImage.toString("base64")}`
     : undefined;
 
   const containerStyle = {
     backgroundColor: isOfficialDocumentation ? "#162039" : "#0a0a0a",
-    color: isOfficialDocumentation ? "#b7cedd" : "white",
+    color: "white",
     height: "100%",
     width: "100%",
     display: "flex",
@@ -92,36 +94,29 @@ export async function GET(
     overflow: "hidden",
   } as const;
 
-  const titleStyle = isOfficialDocumentation
-    ? {
-        fontSize: 64,
-        fontWeight: 600,
-        color: "#0000",
-        backgroundImage: "linear-gradient(#ffe98d, #e19f27)",
-        backgroundClip: "text",
-        WebkitBackgroundClip: "text",
-      }
-    : {
-        fontSize: 64,
-        fontWeight: 600,
-        color: "white",
-      };
+  const titleStyle = {
+    fontSize: 64,
+    fontWeight: 600,
+    ...(isOfficialDocumentation
+      ? {
+          color: "transparent",
+          backgroundImage: "linear-gradient(#ffe98d, #e19f27)",
+          backgroundClip: "text",
+          WebkitBackgroundClip: "text",
+        }
+      : { color: "white" }),
+  } as const;
 
+  const authors = page.data.authors ?? [];
   const descriptionStyle = {
+    display: "block",
+    lineClamp: (page.data.title?.length ?? 0) > 30 && authors.length ? 2 : 3,
     fontSize: 40,
     fontWeight: 400,
-    color: isOfficialDocumentation ? "#9eb2c0" : "lightgray",
+    color: "lightgray",
   } as const;
 
-  const footerStyle = {
-    display: "flex",
-    gap: "24px",
-    alignItems: "center",
-    fontSize: 48,
-    fontWeight: 600,
-    color: isOfficialDocumentation ? "#ffffff" : "white",
-    position: "relative",
-  } as const;
+  const authorList = new Intl.ListFormat(lang, { type: "conjunction" });
 
   return new ImageResponse(
     <div style={containerStyle}>
@@ -129,24 +124,48 @@ export async function GET(
         <img
           src={backgroundImage}
           alt=""
-          width={1200}
-          height={630}
-          style={{
-            position: "absolute",
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0,
-            width: 1200,
-            height: 630,
-            minWidth: "100%",
-            minHeight: "100%",
-            objectFit: "cover",
-            objectPosition: "center",
-            transform: "scale(1.02)",
-          }}
+          width={1340}
+          height={763}
+          // Keep the embedded corner branding above the visible canvas.
+          style={{ position: "absolute", top: -130, left: -70 }}
         />
       ) : null}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          alignSelf: "flex-start",
+          gap: 28,
+        }}
+      >
+        {isOfficialDocumentation && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 28,
+              color: "white",
+              fontSize: 40,
+            }}
+          >
+            <img
+              src={`data:image/svg+xml;base64,${hytaleLogo.toString("base64")}`}
+              alt="Hytale"
+              width={350}
+              height={197}
+              style={{ margin: "-55px -52px" }}
+            />
+            ×
+          </div>
+        )}
+        <img
+          src={`data:image/png;base64,${logoImage.toString("base64")}`}
+          alt="HytaleModding"
+          width={300}
+          height={100}
+          style={{ margin: "-6px -27px" }}
+        />
+      </div>
       <div
         style={{
           display: "flex",
@@ -155,18 +174,45 @@ export async function GET(
           position: "relative",
         }}
       >
-        <span style={titleStyle}>{page.data.title}</span>
-        <span style={descriptionStyle}>{page.data.description}</span>
+        <span style={{ ...titleStyle, display: "block", lineClamp: 2 }}>
+          {page.data.title}
+        </span>
+        {page.data.description && (
+          <span style={descriptionStyle}>{page.data.description}</span>
+        )}
       </div>
-      <div style={footerStyle}>
-        <img
-          src={`data:image/png;base64,${Buffer.from(logoImage).toString("base64")}`}
-          alt="Logo"
-          width={64}
-          height={64}
-        />
-        <span>HytaleModding</span>
-      </div>
+      {authors.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "baseline",
+            fontSize: 30,
+            color: "#aaa",
+          }}
+        >
+          <span style={{ marginRight: 8 }}>by</span>
+          {authorList
+            .formatToParts(authors.map(({ name }) => name))
+            .map(({ type, value }, index) =>
+              type === "element" ? (
+                <span key={index} style={{ color: "white", fontWeight: 600 }}>
+                  {value}
+                </span>
+              ) : (
+                <span
+                  key={index}
+                  style={{
+                    marginLeft: value.startsWith(" ") ? 8 : 0,
+                    marginRight: value.endsWith(" ") ? 8 : 0,
+                  }}
+                >
+                  {value.trim()}
+                </span>
+              ),
+            )}
+        </div>
+      )}
     </div>,
     {
       fonts: [
