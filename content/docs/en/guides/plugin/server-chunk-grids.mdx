@@ -70,6 +70,7 @@ import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
 import com.hypixel.hytale.server.core.modules.entity.chunkgrid.ChunkGridAttachment;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
@@ -109,6 +110,7 @@ public final class GridPlatformCommand extends AbstractPlayerCommand {
         var attachment = ChunkGridAttachment.dev_createChunkGridAttachment(gridRef, pivot);
 
         var entity = EntityStore.REGISTRY.newHolder();
+        entity.addComponent(NetworkId.getComponentType(), new NetworkId(store.getExternalData().takeNextNetworkId()));
         entity.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
         entity.addComponent(TransformComponent.getComponentType(),
             new TransformComponent(position, Rotation3f.IDENTITY));
@@ -117,6 +119,8 @@ public final class GridPlatformCommand extends AbstractPlayerCommand {
     }
 }
 ```
+
+The platform needs a `NetworkId` so nearby players can track the entity and receive its grid. Without it, the server can generate all 25 blocks while the platform stays invisible to players.
 
 Register the command in your plugin's `setup()` method.
 
@@ -149,6 +153,94 @@ if (collision != null) {
 ```
 
 Rebuild and spawn a new platform. Try landing on it from above. If you pass through it, check that the collision asset resolved. The null check allows the platform to spawn even when the asset is missing.
+
+## Moving the Chunk Grid
+
+Move the entity that owns the grid and the attached blocks move with it. In this example, the platform travels eight blocks along the X axis, reverses direction and returns to its starting point.
+
+The `Velocity` component stores a vector in blocks per second. For this platform, you also need a system that applies the velocity to the entity's `TransformComponent` each tick. At two blocks per second, a tick lasting 0.05 seconds moves the platform 0.1 blocks.
+
+Create `PlatformMotion.java` in the same package as `GridPlatformCommand`. The `Route` component stores each platform's starting X coordinate. Including it in the query keeps the system from moving other entities that have a velocity.
+
+```java
+import com.hypixel.hytale.component.*;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+
+public final class PlatformMotion extends EntityTickingSystem<EntityStore> {
+    public record Route(double startX) implements Component<EntityStore> {
+        @Override
+        public Route clone() {
+            return new Route(startX);
+        }
+    }
+
+    static ComponentType<EntityStore, Route> routeType;
+    private static final double DISTANCE = 8.0;
+
+    @Override
+    public Query<EntityStore> getQuery() {
+        return Query.and(routeType, TransformComponent.getComponentType(), Velocity.getComponentType());
+    }
+
+    @Override
+    public void tick(float dt, int index, ArchetypeChunk<EntityStore> chunk,
+                     Store<EntityStore> store, CommandBuffer<EntityStore> commands) {
+        var route = chunk.getComponent(index, routeType);
+        var transform = chunk.getComponent(index, TransformComponent.getComponentType());
+        var velocity = chunk.getComponent(index, Velocity.getComponentType());
+        var position = transform.getPosition();
+        double start = route.startX();
+        double end = start + DISTANCE;
+        double speed = velocity.getX();
+        double next = position.x + speed * dt;
+
+        if (next >= end) {
+            next = end;
+            velocity.setX(-Math.abs(speed));
+        } else if (next <= start) {
+            next = start;
+            velocity.setX(Math.abs(speed));
+        }
+        position.x = next;
+    }
+}
+```
+
+In your plugin's `setup()` method, replace the earlier command registration with the following code. Register the component first so the system can use it in its query.
+
+```java
+PlatformMotion.routeType = getEntityStoreRegistry().registerComponent(
+    PlatformMotion.Route.class, () -> new PlatformMotion.Route(0));
+getEntityStoreRegistry().registerSystem(new PlatformMotion());
+getCommandRegistry().registerCommand(new GridPlatformCommand());
+```
+
+In `GridPlatformCommand.java`, import `Velocity`.
+
+```java
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
+```
+
+Add both components just before `store.addEntity(entity, AddReason.SPAWN)`. The vector's three values correspond to X, Y and Z.
+
+```java
+entity.addComponent(PlatformMotion.routeType, new PlatformMotion.Route(position.x));
+entity.addComponent(Velocity.getComponentType(), new Velocity(new Vector3d(2, 0, 0)));
+```
+
+Rebuild and run `/gridplatform` with a clear path along positive X. The platform should take about four seconds to reach the far end and another four to return. Change `DISTANCE` to adjust how far it travels.
+
+### Setting and Adding Velocity
+
+To change the speed of an existing platform, use the `velocity` component in `tick()`. For example, if the platform is moving at two blocks per second along positive X, `velocity.setX(3)` sets its speed to three. Calling `velocity.addVelocity(3, 0, 0)` instead brings it to five.
+
+Apply a change like this once when an event occurs. Adding velocity every tick keeps accelerating the platform. The example uses `setX` at each endpoint to reverse direction while keeping the same speed.
+
+This system only applies the X component. To make a lift, use an initial velocity of `new Vector3d(0, 2, 0)`, store the starting Y coordinate and switch the position and velocity calculations to `position.y`, `getY()` and `setY()`.
 
 ## Removing the Platform
 
