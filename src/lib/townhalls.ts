@@ -62,10 +62,10 @@ export const townHalls: TownHall[] = [
 
 export const upcomingTownHall:
   | {
-    date: string;
-    videoId?: string;
-    discordHref: string;
-    note?: string;
-    speakers: Speaker[];
-  }
+      date: string;
+      videoId?: string;
+      discordHref: string;
+      note?: string;
+      speakers: Speaker[];
+    }
   | undefined = undefined;

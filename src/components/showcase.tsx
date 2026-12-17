@@ -297,7 +297,7 @@ const showcaseItems: ShowcaseItem[] = [
     image: TrorkArena,
     link: "",
     type: "worldgen",
-  }
+  },
 ];
 
 function shuffle<T>(items: T[]): T[] {

@@ -3,7 +3,8 @@ import { Footer } from "../footer";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | HytaleModding",
-  description: "HytaleModding is the largest community of modders for Hytale. We bring modders together to build, share, and celebrate what they make. We write docs, guides, and tools for modders of every skill level, and run events like ModJams, town halls, and more!",
+  description:
+    "HytaleModding is the largest community of modders for Hytale. We bring modders together to build, share, and celebrate what they make. We write docs, guides, and tools for modders of every skill level, and run events like ModJams, town halls, and more!",
   alternates: { canonical: "/privacy" },
   openGraph: {
     type: "website",
@@ -32,9 +33,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <p>
             Privacy questions and requests may be sent to{" "}
-            <a href="mailto:legal@hytalemodding.dev">
-              legal@hytalemodding.dev
-            </a>
+            <a href="mailto:legal@hytalemodding.dev">legal@hytalemodding.dev</a>
             .
           </p>
 
@@ -51,10 +50,10 @@ export default function PrivacyPolicyPage() {
           <p>
             If you apply to the HytaleModding grant program, the application
             form asks for your email address and information about your project.
-            We use that information to receive, review, evaluate, and
-            administer your application and to contact you about it. Providing
-            this information is optional, but we cannot review an application
-            without it.
+            We use that information to receive, review, evaluate, and administer
+            your application and to contact you about it. Providing this
+            information is optional, but we cannot review an application without
+            it.
           </p>
           <p>
             The grant form is provided by Fillout. Information entered into the
@@ -82,8 +81,8 @@ export default function PrivacyPolicyPage() {
             applications, or project details to PostHog.
           </p>
           <p>
-            PostHog is a separate service provider and may process analytics data in
-            accordance with its{" "}
+            PostHog is a separate service provider and may process analytics
+            data in accordance with its{" "}
             <a href="https://posthog.com/privacy" rel="noreferrer">
               privacy policy
             </a>
@@ -155,15 +154,13 @@ export default function PrivacyPolicyPage() {
           <p>
             Depending on where you live and subject to applicable law, you may
             have the right to request access to, correction of, deletion of,
-            restriction of, or portability of personal information we hold
-            about you. You may also object to processing based on legitimate
-            interests or withdraw consent where processing is based on consent.
+            restriction of, or portability of personal information we hold about
+            you. You may also object to processing based on legitimate interests
+            or withdraw consent where processing is based on consent.
           </p>
           <p>
             To make a request, email{" "}
-            <a href="mailto:legal@hytalemodding.dev">
-              legal@hytalemodding.dev
-            </a>
+            <a href="mailto:legal@hytalemodding.dev">legal@hytalemodding.dev</a>
             . We may need to verify your identity before fulfilling a request.
             We will respond within the period required by applicable law. If
             your request concerns a submission held directly by Fillout, we may
@@ -208,10 +205,9 @@ export default function PrivacyPolicyPage() {
             The website may link to or embed services operated by third parties,
             including Fillout and YouTube. Their collection and use of
             information is governed by their own privacy policies, not this
-            policy. YouTube content may be delivered using its
-            privacy-enhanced domain, but interacting with an embedded video or
-            visiting another service may still involve that service&apos;s own
-            processing.
+            policy. YouTube content may be delivered using its privacy-enhanced
+            domain, but interacting with an embedded video or visiting another
+            service may still involve that service&apos;s own processing.
           </p>
 
           <h2>13. Changes to this policy</h2>
@@ -226,9 +222,7 @@ export default function PrivacyPolicyPage() {
           <p>
             For questions, privacy requests, or complaints about our handling of
             information, contact The Modding Foundation at{" "}
-            <a href="mailto:legal@hytalemodding.dev">
-              legal@hytalemodding.dev
-            </a>
+            <a href="mailto:legal@hytalemodding.dev">legal@hytalemodding.dev</a>
             .
           </p>
         </article>

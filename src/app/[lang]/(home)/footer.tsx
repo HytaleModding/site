@@ -168,7 +168,6 @@ export function Footer({
                 </a>
               ))}
             </div>
-
           </div>
 
           <div className="flex flex-wrap gap-8 sm:gap-12">

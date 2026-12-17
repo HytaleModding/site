@@ -4,7 +4,13 @@ import { useState } from "react";
 import { CheckIcon, LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function BlogShareActions({ title, url }: { title: string; url: string }) {
+export function BlogShareActions({
+  title,
+  url,
+}: {
+  title: string;
+  url: string;
+}) {
   const [copied, setCopied] = useState(false);
   const xIntentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
 

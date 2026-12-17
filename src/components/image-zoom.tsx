@@ -57,8 +57,8 @@ export function ImageZoom({
         ...zoomInProps,
       }}
     >
-      {children ?? (
-        isBlobSource(src) ? (
+      {children ??
+        (isBlobSource(src) ? (
           // Blob URLs cannot be passed to the framework image optimizer.
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -75,8 +75,7 @@ export function ImageZoom({
             {...imageProps}
             src={src}
           />
-        )
-      )}
+        ))}
     </Zoom>
   );
 }

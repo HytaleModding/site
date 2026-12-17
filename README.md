@@ -1,6 +1,7 @@
 <p align="center"><a href="https://hytalemodding.dev"><img src="https://cdn.internal.hytalemodding.dev/assets/HytaleLogo_DiscordBannerV6.png" width="600"></a></p>
 
-# About HytaleModding 
+# About HytaleModding
+
 HytaleModding is the largest community of modders for Hytale. We write docs, guides, and tools for modders of every skill level, and run community events like ModJams, town halls, and more that bring modders together and celebrate what they build.
 
 Join us on [Discord](https://discord.gg/hytalemodding)

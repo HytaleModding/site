@@ -53,7 +53,12 @@ export function ProgramsSection() {
           delay={0.08}
           className="relative overflow-hidden rounded-xl border p-8 text-white"
         >
-          <Image src="https://cdn.internal.hytalemodding.dev/assets/chapter-1-challenge/background.jpg" alt="" fill className="-z-20 object-cover" />
+          <Image
+            src="https://cdn.internal.hytalemodding.dev/assets/chapter-1-challenge/background.jpg"
+            alt=""
+            fill
+            className="-z-20 object-cover"
+          />
           <div className="absolute inset-0 -z-10 bg-black/40" />
           {/* <div className="absolute right-0 bottom-0 rounded-tl-xl bg-[#0C46B0] px-4 py-2 text-sm font-medium tracking-wide text-white shadow-lg ring-1 ring-white/10 backdrop-blur-sm">
             15-22 June
@@ -77,7 +82,9 @@ export function ProgramsSection() {
                 Gobliterator Challenge: Chapter 1
               </h2>
               <p className="font-normal opacity-75">
-                First to defeat the Gobliterator boss in Hard Mode with intense restrictions wins $15,000! Funded by Hypixel Studios in collaboration with HytaleModding.
+                First to defeat the Gobliterator boss in Hard Mode with intense
+                restrictions wins $15,000! Funded by Hypixel Studios in
+                collaboration with HytaleModding.
               </p>
             </div>
             <div className="mt-auto flex">

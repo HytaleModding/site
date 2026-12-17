@@ -61,10 +61,7 @@ export default async function NewsPostPage({
 
   const formattedDate = formatDate(blog.frontmatter.date);
   const publishedDate = blog.frontmatter.date?.slice(0, 10);
-  const absoluteUrl = new URL(
-    currentPath,
-    baseUrl,
-  ).toString();
+  const absoluteUrl = new URL(currentPath, baseUrl).toString();
   const absoluteImage = blog.frontmatter.image
     ? new URL(blog.frontmatter.image, baseUrl).toString()
     : undefined;
@@ -186,7 +183,10 @@ export default async function NewsPostPage({
                 Send it to someone who might find it useful.
               </p>
             </div>
-            <BlogShareActions title={blog.frontmatter.title} url={absoluteUrl} />
+            <BlogShareActions
+              title={blog.frontmatter.title}
+              url={absoluteUrl}
+            />
           </div>
 
           {(newerBlog || olderBlog) && (
@@ -250,9 +250,7 @@ export async function generateMetadata({
   const url = `/news/${year}/${month}/${slug}`;
   const image = blog.frontmatter.image;
   const absoluteUrl = new URL(url, baseUrl).toString();
-  const absoluteImage = image
-    ? new URL(image, baseUrl).toString()
-    : undefined;
+  const absoluteImage = image ? new URL(image, baseUrl).toString() : undefined;
   const datePublished = blog.frontmatter.date?.slice(0, 10);
   const dateModified =
     blog.frontmatter.dateModified?.slice(0, 10) ?? datePublished;
