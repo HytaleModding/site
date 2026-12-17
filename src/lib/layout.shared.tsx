@@ -5,7 +5,7 @@ import { i18n } from "@/lib/i18n";
 import { getMessages } from "./locale";
 import HytaleLogo from "@/../public/branding/hytale/hytale-logo-white.svg";
 import HytaleModdingLogo from "@/../public/branding/hytalemodding/HM_DARK.svg";
-import HytaleModdingIcon from "@/app/icon0.svg";
+import HytaleModdingIcon from "@/assets/hytalemodding-icon.svg";
 
 export function baseOptions(
   locale: string,

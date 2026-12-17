@@ -2,7 +2,6 @@ import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { source } from "@/lib/source";
 import { baseOptions } from "@/lib/layout.shared";
 import { ViewTransition } from "react";
-import { DocsSidebar } from "@/components/docs-sidebar";
 import { localizePageTree } from "@/lib/tree-localization";
 import { cn } from "@/lib/utils";
 import "../../../styles/official-docs.css";
@@ -32,7 +31,6 @@ export default async function Layout({
         <DocsLayout
           tree={tree}
           {...baseOptions(lang, true)}
-          sidebar={{ components: { Folder: DocsSidebar } }}
           githubUrl="https://github.com/HytaleModding/site"
         >
           {children}

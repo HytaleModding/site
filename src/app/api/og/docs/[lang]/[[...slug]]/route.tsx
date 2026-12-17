@@ -121,7 +121,6 @@ export async function GET(
     fontWeight: 600,
     color: isOfficialDocumentation ? "#ffffff" : "white",
     position: "relative",
-    zIndex: 1,
   } as const;
 
   return new ImageResponse(
@@ -145,7 +144,6 @@ export async function GET(
             objectFit: "cover",
             objectPosition: "center",
             transform: "scale(1.02)",
-            zIndex: 0,
           }}
         />
       ) : null}
@@ -155,7 +153,6 @@ export async function GET(
           flexDirection: "column",
           gap: "16px",
           position: "relative",
-          zIndex: 1,
         }}
       >
         <span style={titleStyle}>{page.data.title}</span>
