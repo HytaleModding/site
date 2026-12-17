@@ -1,0 +1,155 @@
+---
+title: Server Chunk Grids
+description: Generate a stone platform in a bounded chunk grid and attach it to an entity in your Hytale plugin.
+authors:
+  - name: Neil
+    url: https://itsneil.dev
+---
+
+A chunk grid lets you give an entity its own set of blocks. Moving or rotating the entity moves or rotates those blocks together. The blocks keep their coordinates inside the grid.
+
+This guide adds a `/gridplatform` command that spawns a 5x5 stone platform near the player. You'll generate the blocks in the `ChunkStore` and use an entity in the `EntityStore` to position them in the world.
+
+## Generating the Platform
+
+Create `PlatformGenerator.java` in your plugin. Extend `VoidWorldGen` to reuse its empty columns and override the method that generates individual sections.
+
+A section measures 32 blocks on each axis. The command will create a grid with a single section at `(0, 0, 0)`. The generator fills the first five blocks along X and Z at local Y = 0, leaving the rest empty.
+
+```java
+import com.hypixel.hytale.component.Holder;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.worldgen.GenerationContext;
+import com.hypixel.hytale.server.core.universe.world.worldgen.provider.VoidWorldGenProvider.VoidWorldGen;
+import com.hypixel.hytale.server.core.work.WorkItem;
+
+public final class PlatformGenerator extends VoidWorldGen {
+    private final int blockId;
+
+    public PlatformGenerator(int blockId) {
+        this.blockId = blockId;
+    }
+
+    @Override
+    public WorkItem<Holder<ChunkStore>> generate(
+        int seed, int cx, int cy, int cz, GenerationContext context
+    ) {
+        var section = new BlockSection();
+        for (int x = 0; x < 5; x++) {
+            for (int z = 0; z < 5; z++) {
+                section.set(x, 0, z, blockId, 0, 0);
+            }
+        }
+
+        var holder = ChunkStore.REGISTRY.newHolder();
+        holder.putComponent(BlockSection.getComponentType(), section);
+        return WorkItem.completed(holder);
+    }
+}
+```
+
+The last two arguments to `section.set` specify the block rotation and filler. Both are zero for a single unrotated stone block. If you increase the grid bounds, the generator repeats this pattern in every section unless you check `cx`, `cy` and `cz`.
+
+## Attaching the Grid to an Entity
+
+Create `GridPlatformCommand.java` in the same package. An [AbstractPlayerCommand](./creating-commands#the-abstractplayercommand-class) gives you the player's world and entity store on the world thread.
+
+`ChunkGridBounds` accepts **1 to 4 chunks per axis**. Use `(1, 1, 1)` for this platform, if we use something like `(5, 1, 5)`, we'll get a `IllegalArgumentException` because the grid would be too large.
+
+```java
+import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.NonSerialized;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.command.system.CommandContext;
+import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
+import com.hypixel.hytale.server.core.modules.entity.chunkgrid.ChunkGridAttachment;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGridBounds;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EmptyCubicChunkLoader;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.joml.Vector3d;
+
+public final class GridPlatformCommand extends AbstractPlayerCommand {
+    public GridPlatformCommand() {
+        super("gridplatform", "Spawn a stone platform nearby");
+    }
+
+    @Override
+    protected void execute(CommandContext context, Store<EntityStore> store,
+                           Ref<EntityStore> ref, PlayerRef playerRef, World world) {
+        var player = store.getComponent(ref, TransformComponent.getComponentType());
+        if (player == null) return;
+
+        int stone = BlockType.getAssetMap().getIndex("Rock_Stone");
+        if (stone == AssetMapWithIndexes.NOT_FOUND) {
+            context.sendMessage(Message.raw("Could not find Rock_Stone."));
+            return;
+        }
+
+        var grid = new ChunkGrid(world, new ChunkGridBounds(1, 1, 1));
+        grid.setLoader(EmptyCubicChunkLoader.INSTANCE);
+        grid.setGenerator(new PlatformGenerator(stone));
+
+        var gridHolder = ChunkStore.REGISTRY.newHolder();
+        gridHolder.addComponent(ChunkGrid.getComponentType(), grid);
+        var gridRef = world.getChunkStore().getStore().addEntity(gridHolder, AddReason.SPAWN);
+
+        var position = new Vector3d(player.getPosition()).add(6, 1, 0);
+        var pivot = new Vector3d(2.5, 0, 2.5);
+        var attachment = ChunkGridAttachment.dev_createChunkGridAttachment(gridRef, pivot);
+
+        var entity = EntityStore.REGISTRY.newHolder();
+        entity.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        entity.addComponent(TransformComponent.getComponentType(),
+            new TransformComponent(position, Rotation3f.IDENTITY));
+        entity.addComponent(ChunkGridAttachment.getComponentType(), attachment);
+        store.addEntity(entity, AddReason.SPAWN);
+    }
+}
+```
+
+Register the command in your plugin's `setup()` method.
+
+```java
+getCommandRegistry().registerCommand(new GridPlatformCommand());
+```
+
+## Testing the Platform
+
+[Build and load your plugin](./build-and-test), join a test world as an operator and run `/gridplatform` on flat, open ground. Look six blocks in the positive X direction, regardless of which way you're facing. You should see a single layer of 25 stone blocks with its underside one block above your feet.
+
+The **pivot** is the point inside the grid that lines up with the entity's world position. To see how it affects placement, change `pivot` to `new Vector3d(0, 0, 0)`, rebuild and run the command from the same spot. The platform now starts at the entity's position and extends toward positive X and Z. Rotating the entity will turn the platform around that corner.
+
+## Adding Collision
+
+The example creates the visible platform without a collision component. To give it collision, add these imports to `GridPlatformCommand.java`.
+
+```java
+import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollision;
+import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollisionConfig;
+```
+
+Add the component before `store.addEntity(entity, AddReason.SPAWN)`. Use `HardCollision` for this example or `RotatedCollision` if you plan to rotate the platform.
+
+```java
+var collision = HitboxCollisionConfig.getAssetMap().getAsset("HardCollision");
+if (collision != null) {
+    entity.addComponent(HitboxCollision.getComponentType(), new HitboxCollision(collision));
+}
+```
+
+Rebuild and spawn a new platform. Try landing on it from above. If you pass through it, check that the collision asset resolved. The null check allows the platform to spawn even when the asset is missing.
+
+## Removing the Platform
+
+Each command invocation creates a separate platform. To remove one later, keep the `Ref<EntityStore>` returned by `store.addEntity`. The entity owns the grid, so removing the entity or its `ChunkGridAttachment` also removes the grid. The `NonSerialized` component keeps the example entity out of saved world data.

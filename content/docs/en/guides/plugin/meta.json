@@ -30,6 +30,7 @@
     "---World & Entities---",
     "instances.mdx",
     "spawning-entities.mdx",
+    "server-chunk-grids.mdx",
     "spawning-npcs.mdx",
     "---Visual/Audio---",
     "send-notifications.mdx",
