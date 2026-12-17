@@ -1,0 +1,61 @@
+---
+title: Changing a Player's Skin
+description: Change individual cosmetics on a player's skin and update their model in a Hytale plugin.
+authors:
+  - name: Neil
+    url: https://itsneil.dev
+---
+
+A player's `PlayerSkin` stores each part of their appearance in a separate field. This guide shows you how to add a `/nohat` command that removes the player's hat on your server while keeping the rest of their skin intact. This, for obvious reasons, only applies to servers that have this mod installed.
+
+## Removing a Head Accessory
+
+Use the `PlayerSkin` copy constructor to keep all 20 fields from the current skin. Set `headAccessory` to `null` on the copy to clear that slot. Build the model before replacing either component so the player keeps their current appearance if the skin fails validation.
+
+```java
+
+public final class NoHatCommand extends AbstractPlayerCommand {
+    public NoHatCommand() {
+        super("nohat", "Remove your cosmetic head accessory.");
+    }
+
+    @Override
+    protected void execute(CommandContext context, Store<EntityStore> store,
+                           Ref<EntityStore> ref, PlayerRef playerRef, World world) {
+        var skinType = PlayerSkinComponent.getComponentType();
+        var current = store.getComponent(ref, skinType);
+        if (current == null) {
+            context.sendMessage(Message.raw("Your player has no skin."));
+            return;
+        }
+
+        var skin = new PlayerSkin(current.getPlayerSkin());
+        skin.headAccessory = null;
+
+        var model = CosmeticsModule.get().createModel(skin);
+        if (model == null) {
+            context.sendMessage(Message.raw("Could not apply the skin."));
+            return;
+        }
+
+        store.putComponent(ref, skinType, new PlayerSkinComponent(skin));
+        store.putComponent(ref, ModelComponent.getComponentType(), new ModelComponent(model));
+    }
+}
+```
+
+A new `PlayerSkinComponent` already marks the skin for a network update. You need to call `setNetworkOutdated()` if you change the skin on an existing component in place.
+
+The player model supplies the bounding box. If your plugin uses a custom player scale, pass it to `createModel(skin, scale)`. The single-argument overload uses a scale of `1.0`.
+
+## Registering the Command
+
+Add this line to `setup()` in your main plugin class:
+
+```java
+this.getCommandRegistry().registerCommand(new NoHatCommand());
+```
+
+## Applying a Different Cosmetic
+
+To replace the hat, change the `skin.headAccessory = null;` line to assign a head accessory ID. You can find the available parts in `Cosmetics/CharacterCreator/HeadAccessory.json` in the game assets.
