@@ -1,3 +1,5 @@
 export function GET() {
-  return new Response("OK", { status: 200 });
+  return new Response("OK", {
+    headers: { "Cache-Control": "no-store" },
+  });
 }

@@ -11,9 +11,10 @@ coverage
 *.pem
 *.p12
 
-# Local editor / VCS noise (.git is copied explicitly for git-info.json)
+# Local editor / VCS noise (.git is needed during build for git-info.json)
 .github
 .vscode
 .idea
 .DS_Store
 *.log
+*.tsbuildinfo
