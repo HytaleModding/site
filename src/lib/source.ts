@@ -5,10 +5,18 @@ import type { Node } from "fumadocs-core/page-tree";
 import { i18n } from "@/lib/i18n";
 import { localizePageTree } from "@/lib/tree-localization";
 
-// See https://fumadocs.dev/docs/headless/source-api for more info
+const content = docs.toFumadocsSource();
+content.files = content.files.filter(({ path }) => {
+  const [folder] = path.split("/");
+  return (
+    !/^[a-z]{2}-[A-Z]{2}$/.test(folder) ||
+    i18n.languages.some((lang) => lang === folder)
+  );
+});
+
 export const source = loader({
   baseUrl: "/docs",
-  source: docs.toFumadocsSource(),
+  source: content,
   plugins: [lucideIconsPlugin()],
   i18n,
 });

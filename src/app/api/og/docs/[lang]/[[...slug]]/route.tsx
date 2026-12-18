@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 import { notFound } from "next/navigation";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { ogLanguageBlacklist } from "@/lib/i18n";
+import { i18n, ogLanguageBlacklist } from "@/lib/i18n";
 
 const promises: Promise<Buffer>[] = [];
 
@@ -41,7 +41,10 @@ export async function GET(
 ) {
   const { lang, slug = [] } = await params;
 
-  if (ogLanguageBlacklist.includes(lang)) {
+  if (
+    !i18n.languages.some((locale) => locale === lang) ||
+    ogLanguageBlacklist.includes(lang)
+  ) {
     return notFound();
   }
 
@@ -239,6 +242,9 @@ export async function GET(
   );
 }
 
+export const dynamic = "force-static";
+export const revalidate = 86400;
+
 export function generateStaticParams() {
-  return source.generateParams();
+  return [];
 }
