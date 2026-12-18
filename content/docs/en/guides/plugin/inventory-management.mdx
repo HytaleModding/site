@@ -12,23 +12,14 @@ In this guide, you'll learn how to manage player inventories in your Hytale mod.
 
 ## Accessing the Player Inventory
 
-To access the Inventory of a `Player`, you can get the `InventoryComponent`. Before we can do that, you should know all the individual Component Types that come under this.
+Each inventory section has its own component type. For example, use `InventoryComponent.Storage` for the player's main storage and `InventoryComponent.Hotbar` for the hotbar. Other sections include `Armor`, `Backpack`, `Tool`, `Utility`, `AbilitySlots` and `RuneBag`.
 
-InventoryComponent has the following component types:
-- `InventoryComponent.Backpack`
-- `InventoryComponent.Tool`
-- `InventoryComponent.Utility`
-- `InventoryComponent.Armor`
-- `InventoryComponent.Storage`
-- `InventoryComponent.Hotbar`
-
-Each of these have their own `getComponentType()` method that you can use to get the component type for that specific inventory. InventoryComponent does not have a `getComponentType()` method itself. 
-
-To get the inventory, you can do the following:
+On the world thread, use the player's `Ref<EntityStore>` and its store to look up the section. Check that the component exists before accessing its `ItemContainer`.
 
 ```java
-InventoryComponent armorComponent = store.getComponent(entityRef, InventoryComponent.Armor.getComponentType());
-ItemContainer container = armorComponent.getInventory()
+var storage = store.getComponent(entityRef, InventoryComponent.Storage.getComponentType());
+if (storage == null) return;
+ItemContainer storageContainer = storage.getInventory();
 ```
 
 ## `ItemStack` Class
@@ -40,8 +31,8 @@ You can create and manipulate items in a player's inventory using the `ItemStack
 To create an `ItemStack`, you need to specify the material type and the quantity of items in the stack.
 
 ```java
-ItemStack item = new ItemStack("Stone");
-ItemStack withQuantity = new ItemStack("Stone", 64);
+ItemStack item = new ItemStack("Rock_Stone");
+ItemStack withQuantity = new ItemStack("Rock_Stone", 64);
 ```
 
 #### Adding custom metadata
@@ -51,14 +42,14 @@ You can also add custom metadata to a `ItemStack` by passing a `BsonDocument` wh
 ```java
 BsonDocument metadata = new BsonDocument();
 metadata.append("customData", new BsonString("value"));
-ItemStack item = new ItemStack("Stone", 64, metadata);
+ItemStack item = new ItemStack("Rock_Stone", 64, metadata);
 ```
 
 ### Setting a durability
 
 ```java
 ItemStack stackWithDurability = new ItemStack(
-    "DiamondSword", // itemId
+    "Weapon_Sword_Mithril", // itemId
     1,              // quantity
     100.0,          // durability
     100.0,          // maxDurability
@@ -71,14 +62,13 @@ ItemStack stackWithDurability = new ItemStack(
 To add an `ItemStack` to a player's inventory, you can use the `addItemStack()` method of the `ItemContainer` class.
 
 ```java
-ItemContainer storageContainer = inventoryComponent.getInventory()
 storageContainer.addItemStack(item);
 ```
 
-Or you can specify a certain slot to add it to:
+Slot indices start at zero and use the `short` type. To add the item to the fifth slot instead, use the following call.
 
 ```java
-storageContainer.addItemStackToSlot((short) 4, stack)
+storageContainer.addItemStackToSlot((short) 4, item);
 ```
 
 ## Removing `ItemStack` objects from the Inventory
@@ -86,7 +76,6 @@ storageContainer.addItemStackToSlot((short) 4, stack)
 To remove an `ItemStack` from a player's inventory, you can use the `removeItemStack()` method of the `ItemContainer` class.
 
 ```java
-ItemContainer storageContainer = inventoryComponent.getInventory()
 storageContainer.removeItemStack(item);
 ```
 
@@ -124,9 +113,11 @@ The items stored in an inventory are saved in the item BSON. Because of this the
 You will instead need to load the data from the BSON to interact with it and save it back to the BSON. 
 
 ```java
-// Get held item that we know has a container field & its position in invenotory (Assume item its held for example)
-ItemStack heldItemStack = player.getInventory().getActiveHotbarItem();
-final short ACTIVE_HOTBAR_SLOT = player.getInventory().getActiveHotbarSlot();
+var hotbar = store.getComponent(entityRef, InventoryComponent.Hotbar.getComponentType());
+if (hotbar == null) return;
+ItemStack heldItemStack = hotbar.getActiveItem();
+if (heldItemStack == null) return;
+final short activeSlot = hotbar.getActiveSlot();
 
 // Get the container BSON of the item
 BsonDocument containerBSON = heldItemStack.getFromMetadataOrNull(ItemStackItemContainer.CONTAINER_CODEC);
@@ -149,11 +140,7 @@ ItemStackItemContainer.ITEMS_CODEC.put(containerBSON, containerItems, new ExtraI
 // Create a new version of the item
 ItemStack updatedItem = heldItemStack.withMetadata(ItemStackItemContainer.CONTAINER_CODEC, containerBSON);
 
-// Replace the equiped item in the players inventory with the new item as its not editable!
-// - remove original item
-player.getInventory().getHotbar().removeItemStackFromSlot(ACTIVE_HOTBAR_SLOT);
-// - add new item
-player.getInventory().getHotbar().setItemStackForSlot(ACTIVE_HOTBAR_SLOT, updatedItem);
+hotbar.getInventory().setItemStackForSlot(activeSlot, updatedItem);
 
 ```
 
@@ -174,7 +161,7 @@ ItemStack newItem = itemStack.withMetadata(
     );
 
 // Add updated item to the player
-player.getInventory().getHotbar().setItemStackForSlot(0, newItem);
+hotbar.getInventory().setItemStackForSlot((short) 0, newItem);
 ```
 
 */}

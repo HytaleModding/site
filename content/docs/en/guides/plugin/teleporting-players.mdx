@@ -6,26 +6,22 @@ authors:
       url: "https://oskar.scot"
 ---
 
-Teleporting players in Hytale works by simply attaching a `Teleport` component to a player with the desired world and transform.
-You can only trigger teleports from a world where the player is currently present.
-Teleport itself is a component but it also provides factory methods to configure the Teleport. Just as with any entity component, an EntityStore and a Ref to the EntityStore is required
-
-We can create a simple teleport utility like this:
+Run the teleport on the player's current world thread. Use the player's entity reference and its current store to attach a `Teleport` component. Pass the destination world and transform to `Teleport.createForPlayer`.
 
 ```java
-public static void teleportPlayer(Ref<EntityStore> ref, Store<EntityStore> store, World targetWorld, double x, double y, double z) {                                                                                       
-    Transform transform = new Transform(x, y, z);                                                                                                                           
-    Teleport teleport = Teleport.createForPlayer(targetWorld, transform);                                                                                                   
-    store.addComponent(ref, Teleport.getComponentType(), teleport);                                                                                                         
-}  
+public static void teleportPlayer(Ref<EntityStore> ref, Store<EntityStore> store, World targetWorld, double x, double y, double z) {
+    Transform transform = new Transform(x, y, z);
+    Teleport teleport = Teleport.createForPlayer(targetWorld, transform);
+    store.addComponent(ref, Teleport.getComponentType(), teleport);
+}
 ```
 
-A `Transform` is a representation of a position Vector3d and rotation Vector3f which works in the following way:
+To set the player's orientation, use `org.joml.Vector3d` for the position and `com.hypixel.hytale.math.vector.Rotation3f` for the rotation. Pass pitch, yaw and roll in radians, in that order.
 
 ```java
 Transform transform = new Transform(
-    new Vector3d(x, y, z),      // Position
-    new Rotation(yaw, pitch, 0) // Rotation, last value seems to always be 0
+    new Vector3d(x, y, z),
+    new Rotation3f(pitch, yaw, 0f)
 );
 Teleport teleport = Teleport.createForPlayer(targetWorld, transform);
 store.addComponent(ref, Teleport.getComponentType(), teleport);

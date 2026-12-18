@@ -24,15 +24,14 @@ the left side.
 ## Sending Notifications
 
 You can use the `NotificationUtil` class to send notifications to players.
-You will need access to the `PacketHandler` of the player, which can be obtained
-from the `PlayerRef` using the `getPacketHandler()` method (in this example,
-we get the `PlayerRef` from the `Universe` using the player's UUID).
+Use the entity reference from `PlayerReadyEvent` to look up the `PlayerRef` component and access its packet handler.
 
 ```java
 public static void onPlayerReady(PlayerReadyEvent event) {
-    var player = event.getPlayer();
+    var ref = event.getPlayerRef();
+    var playerRef = ref.getStore().getComponent(ref, PlayerRef.getComponentType());
+    if (playerRef == null) return;
 
-    var playerRef = Universe.get().getPlayer(player.getUuid());
     var packetHandler = playerRef.getPacketHandler();
 
     var primaryMessage = Message.raw("THIS WORKS!!!").color("#00FF00");
@@ -43,6 +42,6 @@ public static void onPlayerReady(PlayerReadyEvent event) {
         packetHandler,
         primaryMessage,
         secondaryMessage,
-        (ItemWithAllMetadata) icon);
+        icon);
 }
 ```

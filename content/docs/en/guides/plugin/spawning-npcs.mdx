@@ -8,7 +8,7 @@ authors:
 
 In this guide, you will learn how to spawn Non-Player Characters (NPCs) using the `NPCPlugin` helper. This is a more convenient alternative to manually spawning entities with `Holder<EntityStore>` as described in the [Spawning Entities](./spawning-entities) guide.
 
-It is **highly recommended** to familiarize yourself with the Entity Component System (ECS) before proceeding. You can find the ECS guide [here](./ecs).
+It is **highly recommended** to familiarize yourself with the Entity Component System (ECS) before proceeding. You can find the ECS guide [here](../ecs/hytale-ecs-theory).
 
 ## Using NPCPlugin
 
@@ -19,15 +19,15 @@ The `NPCPlugin` simplifies the process of creating an entity, attaching a model,
 To spawn an NPC, you use the `NPCPlugin.get().spawnNPC(...)` method. This handles the creation of the entity, assigning the model, and positioning it in the world.
 
 ```java
-Pair<Ref<EntityStore>, INonPlayerCharacter> result = NPCPlugin.get().spawnNPC(store, "Kweebec_Sapling", null, position, rotation);
+var result = NPCPlugin.get().spawnNPC(store, "Kweebec_Sapling", null, position, rotation);
 ```
 
 **Parameters:**
 *   `store`: The entity store where the NPC will exist.
-*   `"Kweebec_Sapling"`: The key/name of the entity model/type.
-*   `null`: Optional configuration (passed as null here).
+*   `"Kweebec_Sapling"`: The NPC role ID.
+*   `null`: No group type.
 *   `position`: Where to spawn the NPC.
-*   `rotation`: How the NPC is oriented.
+*   `rotation`: A `Rotation3fc`, such as `Rotation3f.IDENTITY` for zero rotation.
 
 ### Handling the Result
 
@@ -52,117 +52,70 @@ Once spawned, you can customize the NPC, for example, by modifying its inventory
 
 ### Accessing the Inventory
 
-First, retrieve the `NPCEntity` component to access inventory settings.
+The NPC role determines its equipment. Read the hotbar and armor components from the spawned entity. Check each component before using it because some NPCs lack equipment slots.
 
 ```java
-NPCEntity npcComponent = store.getComponent(npcRef, Objects.requireNonNull(NPCEntity.getComponentType()));
-
-// Initialize inventory size (e.g., 3 rows, 9 columns, 0 offset)
-npcComponent.setInventorySize(3, 9, 0);
+var hotbar = store.getComponent(npcRef, InventoryComponent.Hotbar.getComponentType());
+var armor = store.getComponent(npcRef, InventoryComponent.Armor.getComponentType());
 ```
 
 ### Adding Items
 
-You can then access the `Inventory` object to add items or equip armor.
-
-```java
-Inventory inventory = npcComponent.getInventory();
-
-// Add a Thorium Mace to the first slot of the hotbar
-inventory.getHotbar().addItemStackToSlot((short) 0, new ItemStack("Weapon_Mace_Thorium", 1));
-
-// Equip a Thorium Helmet using the InventoryHelper
-InventoryHelper.useArmor(inventory.getArmor(), "Armor_Thorium_Head");
-```
-
-> **Note:** `InventoryHelper` is a utility class provided directly by the Hytale API.
+This example replaces the item in slot zero and selects it with `hotbar.setActiveSlot`. Container slot indices are `short` values, while the active slot is a `byte`. Use `InventoryHelper.useArmor` to equip the helmet in the appropriate armor slot.
 
 ## Full Example Command
 
-Here is the complete code for a command that spawns a "Kweebec Sapling" NPC at the player's location and sets up its inventory.
+The `/spawnsapling` command spawns a Kweebec Sapling at the player's position and equips it where possible.
 
 ```java
-import com.example.npc.NPCPlugin; // Adjust imports as necessary
-import hytale.server.plugin.npc.INonPlayerCharacter;
-import hytale.server.plugin.npc.NPCEntity;
-// ... other imports
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.command.system.CommandContext;
+import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.util.InventoryHelper;
 
 public class SpawnNpcCommand extends AbstractPlayerCommand {
     public SpawnNpcCommand() {
-        // Register the command /npc which will trigger the "spawn npc" action
-        super("npc", "spawn npc");
+        super("spawnsapling", "Spawn a Kweebec Sapling");
     }
 
     @Override
-    protected void execute(@NonNullDecl CommandContext commandContext,
-            @NonNullDecl Store<EntityStore> store,
-            @NonNullDecl Ref<EntityStore> ref,
-            @NonNullDecl PlayerRef playerRef,
-            @NonNullDecl World world) {
-
-        // Get the player's current position to spawn the NPC at the same location
-        Vector3d position = playerRef.getTransform().getPosition();
-        // Define the initial rotation (facing direction) for the NPC
-        Vector3f rotation = new Vector3f(0, 0, 0);
-
-        // Use the NPCPlugin helper to spawn the NPC.
-        Pair<Ref<EntityStore>, INonPlayerCharacter> result = NPCPlugin.get().spawnNPC(store, "Kweebec_Sapling", null,
-                position, rotation);
-
+    protected void execute(CommandContext context, Store<EntityStore> store,
+                           Ref<EntityStore> ref, PlayerRef playerRef, World world) {
+        var position = playerRef.getTransform().getPosition();
+        var result = NPCPlugin.get().spawnNPC(store, "Kweebec_Sapling", null,
+                position, Rotation3f.IDENTITY);
         if (result != null) {
-            // Successfully spawned
-            Ref<EntityStore> npcRef = result.first();
-            // Retrieve the NPC interface if needed for further interaction
-            INonPlayerCharacter npc = result.second();
-
-            // Set up the NPC's inventory and equipment
-            setupNPCInventory(npcRef, store);
+            setupNPCInventory(result.first(), store);
         }
     }
 
-    /**
-     * Configures the inventory for the spawned NPC.
-     */
-    public void setupNPCInventory(Ref<EntityStore> npcRef, Store<EntityStore> store) {
-        // Retrieve the NPCEntity component to access inventory settings
-        NPCEntity npcComponent = store.getComponent(npcRef, Objects.requireNonNull(NPCEntity.getComponentType()));
-        
-        if (npcComponent == null)
-            return;
+    private void setupNPCInventory(Ref<EntityStore> npcRef, Store<EntityStore> store) {
+        var hotbar = store.getComponent(npcRef, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar != null && hotbar.getInventory().getCapacity() > 0) {
+            hotbar.getInventory().setItemStackForSlot((short) 0, new ItemStack("Weapon_Mace_Thorium", 1));
+            hotbar.setActiveSlot((byte) 0, npcRef, store);
+        }
 
-        // Initialize inventory size (e.g., 3 rows, 9 columns, 0 offset)
-        npcComponent.setInventorySize(3, 9, 0);
-        
-        // Add items to the initialized inventory
-        addItemsToNPCInventory(npcComponent.getInventory());
-    }
-
-    /**
-     * Adds specific items and armor to the NPC's inventory.
-     */
-    public void addItemsToNPCInventory(Inventory inventory) {
-        // Add a Thorium Mace to the first slot of the hotbar
-        inventory.getHotbar().addItemStackToSlot((short) 0, new ItemStack("Weapon_Mace_Thorium", 1));
-        
-        // Equip a Thorium Helmet using the InventoryHelper
-        InventoryHelper.useArmor(inventory.getArmor(), "Armor_Thorium_Head");
-        
-        // Set the active hotbar slot to the weapon
-        inventory.setActiveHotbarSlot((byte) 0);
+        var armor = store.getComponent(npcRef, InventoryComponent.Armor.getComponentType());
+        if (armor != null) {
+            InventoryHelper.useArmor(armor.getInventory(), "Armor_Thorium_Head");
+        }
     }
 }
 ```
 
 ## Registering the Command
 
-Finally, do not forget to register the command in your main plugin class:
+Add this line to your plugin's `setup()` method.
 
 ```java
-public class MyHytaleMod extends JavaPlugin {
-
-    @Override
-    protected void setup() {
-        this.getCommandRegistry().registerCommand(new SpawnNpcCommand());
-    }
-}
+getCommandRegistry().registerCommand(new SpawnNpcCommand());
 ```

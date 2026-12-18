@@ -56,6 +56,8 @@ Since we need to **block** the slot switch, we use `PlayerPacketFilter`. This in
 Your handler class implements the filter interface. You'll need these imports:
 
 ```java
+import java.util.ArrayList;
+import java.util.List;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain;
@@ -92,7 +94,7 @@ private PacketFilter inboundFilter;
 
 @Override
 protected void setup() {
-    AbilitySlotHandler handler = new AbilitySlotHandler(this);
+    AbilitySlotHandler handler = new AbilitySlotHandler();
     inboundFilter = PacketAdapters.registerInbound(handler);
 }
 
@@ -147,7 +149,7 @@ public boolean test(@Nonnull PlayerRef playerRef, @Nonnull Packet packet) {
    }
 
    // Step 3: Cancel the ability chain and trigger the ability
-   handleAbilityTrigger(playerRef, abilityChain.activeHotbarSlot,
+   handleAbilityTrigger(playerRef,
            abilityChain.chainId, abilityChain.forkedId);
 
    // Step 4: If the packet had other chains (attacks, block places, etc),
@@ -188,18 +190,20 @@ We need to match the pattern the engine itself uses when rejecting invalid chain
 import com.hypixel.hytale.protocol.ForkedChainId;
 import com.hypixel.hytale.protocol.packets.interaction.CancelInteractionChain;
 import com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot;
-import com.hypixel.hytale.server.core.inventory.Inventory;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 
 // Cancel interaction chain so the client stops predicting it
 playerRef.getPacketHandler().writeNoCache(
         new CancelInteractionChain(chainId, forkedId));
 
-// Update server-side state
-playerComponent.getInventory().setActiveHotbarSlot((byte) originalSlot);
+// The server never applied the blocked swap. Read its current slot on the world thread.
+var hotbar = store.getComponent(entityRef, InventoryComponent.Hotbar.getComponentType());
+if (hotbar == null) return;
+int originalSlot = hotbar.getActiveSlot();
 
 // Send packet to force client to the correct slot
 SetActiveSlot setActiveSlotPacket = new SetActiveSlot(
-    Inventory.HOTBAR_SECTION_ID,  // -1 indicates the hotbar
+    InventoryComponent.HOTBAR_SECTION_ID,  // -1 indicates the hotbar
     originalSlot                   // The slot index to select
 );
 playerRef.getPacketHandler().writeNoCache(setActiveSlotPacket);
@@ -216,7 +220,7 @@ Packet handlers run on network threads, but entity operations must run on the wo
 Schedule your entity operations on the world thread:
 
 ```java
-private void handleAbilityTrigger(PlayerRef playerRef, int originalSlot, int chainId, ForkedChainId forkedId) {
+private void handleAbilityTrigger(PlayerRef playerRef, int chainId, ForkedChainId forkedId) {
     Ref<EntityStore> entityRef = playerRef.getReference();
     if (entityRef == null || !entityRef.isValid()) {
         return;
@@ -226,17 +230,16 @@ private void handleAbilityTrigger(PlayerRef playerRef, int originalSlot, int cha
     World world = store.getExternalData().getWorld();
 
     world.execute(() -> {
-        Player playerComponent = store.getComponent(entityRef, Player.getComponentType());
-        if (playerComponent == null) {
-            return;
-        }
+        if (!entityRef.isValid()) return;
+        var hotbar = store.getComponent(entityRef, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar == null) return;
+        int originalSlot = hotbar.getActiveSlot();
 
         // Cancel the interaction chain & resync hotbar
         playerRef.getPacketHandler().writeNoCache(
                 new CancelInteractionChain(chainId, forkedId));
-        playerComponent.getInventory().setActiveHotbarSlot((byte) originalSlot);
         SetActiveSlot setActiveSlotPacket = new SetActiveSlot(
-            Inventory.HOTBAR_SECTION_ID,  // -1 indicates the hotbar
+            InventoryComponent.HOTBAR_SECTION_ID,  // -1 indicates the hotbar
             originalSlot                   // The slot index to select
         );
         playerRef.getPacketHandler().writeNoCache(setActiveSlotPacket);
@@ -268,7 +271,7 @@ When something doesn't work, add logging at each step:
 
 ```java
 // Log what packets you're seeing
-plugin.getLogger().at(Level.INFO).log(
+com.hypixel.hytale.logger.HytaleLogger.forEnclosingClass().at(Level.INFO).log(
     "[DEBUG] Packet: %s, type=%s, activeSlot=%d, targetSlot=%d",
     playerRef.getUsername(),
     chain.interactionType,

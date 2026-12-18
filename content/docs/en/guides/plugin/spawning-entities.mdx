@@ -23,10 +23,11 @@ World world = player.getWorld();
 
 ### Using the `Universe` Class
 
-You can use the `Universe` class to get the `World` object by calling the `getWorld(string UUID)` method on the `Universe` instance.
+Use `Universe.get().getWorld(worldName)` to look up a world by name. For a UUID stored as a string, parse it with `java.util.UUID` first. Both lookups can return `null` if the world is unavailable.
 
 ```java
-World world = Universe.get().getWorld("your-world-uuid");
+World world = Universe.get().getWorld(UUID.fromString(worldUuidString));
+if (world == null) return;
 ```
 
 Once you have the world object, you need to get a instance of `Store<EntityStore>`, you can do so by:
@@ -48,7 +49,7 @@ Once you have the `EntityStore` instance, you can start to create an entity and 
     ```java
     world.execute(() -> {
         // run all the code below in this context
-    })
+    });
     ```
 </Callout>
 
@@ -63,25 +64,26 @@ You now need a model for your Entity. You can find a list of all entities [here]
 
 ```java
 ModelAsset modelAsset = ModelAsset.getAssetMap().getAsset("Minecart");
+if (modelAsset == null) return;
 Model model = Model.createScaledModel(modelAsset, 1.0f);
 ```
 
 ### The Transform Component
 
-The `TransformComponent` is the component that tells Hytale where to place your entity, what it's location is. You can get this in multiple ways. 
-
-1. Getting the Transform Component from the player - note that this requires fetching the player's EntityStore reference first.
+Create a separate transform for the new entity. To spawn it at the player's position, copy the position and rotation from the player's component.
 
 ```java
-TransformComponent transform = store.getComponent(playerRef.getReference(), EntityModule.get().getTransformComponentType());
+Ref<EntityStore> ref = playerRef.getReference();
+if (ref == null || !ref.isValid()) return;
+TransformComponent playerTransform = store.getComponent(ref, TransformComponent.getComponentType());
+if (playerTransform == null) return;
+TransformComponent transform = new TransformComponent(playerTransform.getPosition(), playerTransform.getRotation());
 ```
 
-2. Generating a new TransformComponent
+Alternatively, specify a position with `org.joml.Vector3d` and use `com.hypixel.hytale.math.vector.Rotation3f.IDENTITY` for zero rotation.
 
 ```java
-Vector3d vector3d = new Vector3d(0, 0, 0); // position
-Vector3f vector3f = new Vector3f(0, 0, 0); // rotation
-TransformComponent transform = new TransformComponent(vector3d, vector3f);
+TransformComponent transform = new TransformComponent(new Vector3d(0, 0, 0), Rotation3f.IDENTITY);
 ```
 
 ## Adding Components to our Entity
@@ -90,7 +92,7 @@ Now we need to add all the components we made above to our entity, here's all th
 
 ```java
 
-holder.addComponent(TransformComponent.getComponentType(), new TransformComponent(vector3d, new Vector3f(0, 0, 0)));
+holder.addComponent(TransformComponent.getComponentType(), transform);
 holder.addComponent(PersistentModel.getComponentType(), new PersistentModel(model.toReference()));
 holder.addComponent(ModelComponent.getComponentType(), new ModelComponent(model));
 holder.addComponent(BoundingBox.getComponentType(), new BoundingBox(model.getBoundingBox()));
@@ -131,14 +133,14 @@ public class AddNetworkIdToMyEntitySystem extends HolderSystem<EntityStore> {
     private final Query<EntityStore> query = Query.and(this.myEntityComponentType, Query.not(this.networkIdComponentType));
 
     @Override
-    public void onEntityAdd(@NotNull Holder<EntityStore> holder, @NotNull AddReason reason, @NotNull Store<EntityStore> store) {
+    public void onEntityAdd(@Nonnull Holder<EntityStore> holder, @Nonnull AddReason reason, @Nonnull Store<EntityStore> store) {
         if (!holder.getArchetype().contains(NetworkId.getComponentType())) {
             holder.addComponent(NetworkId.getComponentType(), new NetworkId(store.getExternalData().takeNextNetworkId()));
         }
     }
 
     @Override
-    public void onEntityRemoved(@NotNull Holder<EntityStore> holder, @NotNull RemoveReason reason, @NotNull Store<EntityStore> store) {}
+    public void onEntityRemoved(@Nonnull Holder<EntityStore> holder, @Nonnull RemoveReason reason, @Nonnull Store<EntityStore> store) {}
 
     @Override
     public @Nullable Query<EntityStore> getQuery() {
@@ -148,7 +150,7 @@ public class AddNetworkIdToMyEntitySystem extends HolderSystem<EntityStore> {
 ```
 In your plugin's `setup()` function
 ```java
-this.getEntityStoreRegistry().registerSystem(new AddNetworkIdToMyEntitySystem())
+this.getEntityStoreRegistry().registerSystem(new AddNetworkIdToMyEntitySystem());
 ```
 ### Using PropComponent
 Alternatively you can add `PropComponent` to your entity. Hytale adds `PropComponent` to entities spawned with the Entity Tool, and such entities automatically get `NetworkId` and `PrefabCopyableComponent` (which makes the entity work with prefabs).
