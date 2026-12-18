@@ -1,7 +1,8 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import type { Metadata } from "next";
 import { Footer } from "../footer";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "Privacy Policy | HytaleModding",
   description:
     "HytaleModding is the largest community of modders for Hytale. We bring modders together to build, share, and celebrate what they make. We write docs, guides, and tools for modders of every skill level, and run events like ModJams, town halls, and more!",
@@ -11,11 +12,12 @@ export const metadata: Metadata = {
     siteName: "HytaleModding",
     url: "/privacy",
   },
-};
+} satisfies Metadata;
 
 export default function PrivacyPolicyPage() {
   return (
     <>
+      <DiscordEmbed title={metadata.title} description={metadata.description} />
       <main className="flex-1">
         <article className="prose prose-zinc dark:prose-invert mx-auto max-w-3xl px-6 py-16 sm:py-24">
           <h1>Privacy Policy</h1>

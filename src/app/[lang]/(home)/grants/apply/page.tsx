@@ -1,7 +1,8 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import type { Metadata } from "next";
 import { FilloutFullScreenEmbed } from "@fillout/react";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "Apply for a Grant | HytaleModding",
   description: "Apply for funding through the HytaleModding Grant Program.",
   alternates: { canonical: "/en/grants/apply" },
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
     url: "/en/grants/apply",
     siteName: "HytaleModding",
   },
-};
+} satisfies Metadata;
 
 export default function ApplyPage() {
-  return <FilloutFullScreenEmbed filloutId="4SS1AuUjYFus" inheritParameters />;
+  return (
+    <>
+      <DiscordEmbed title={metadata.title} description={metadata.description} />
+      <FilloutFullScreenEmbed filloutId="4SS1AuUjYFus" inheritParameters />
+    </>
+  );
 }

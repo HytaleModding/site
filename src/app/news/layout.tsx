@@ -1,3 +1,4 @@
+import { newsPreview } from "./preview";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { defineI18nUI } from "fumadocs-ui/i18n";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
@@ -20,8 +21,7 @@ const { provider } = defineI18nUI(i18n, {
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
-  title: "News | HytaleModding",
-  description: "News, guides, and community updates from HytaleModding.",
+  ...newsPreview,
   alternates: { canonical: "/news" },
   openGraph: {
     type: "website",

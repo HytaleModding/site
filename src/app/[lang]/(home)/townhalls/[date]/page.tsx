@@ -1,3 +1,4 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import type { ComponentProps } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,6 +53,10 @@ export default async function TownHallReportPage({
 
   return (
     <div className="flex flex-1 flex-col">
+      <DiscordEmbed
+        title={report.frontmatter.title}
+        description={report.frontmatter.description}
+      />
       <main className="flex-1">
         <article className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <Link

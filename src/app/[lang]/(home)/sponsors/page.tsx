@@ -1,4 +1,5 @@
 "use client";
+import { DiscordEmbed } from "@/components/discord-embed";
 import { ExternalLinkIcon, HeartHandshakeIcon } from "lucide-react";
 import { Spotlight } from "@/components/ui/spotlight-new";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,10 @@ export default function SponsorsPage() {
 
   return (
     <div className="relative flex flex-1 overflow-hidden">
+      <DiscordEmbed
+        title={messages.sponsors.title}
+        description={messages.sponsors.description}
+      />
       <GitInfoButton />
       <Spotlight />
       <div className="container mx-auto flex flex-1 flex-col items-center justify-center px-2 py-8">

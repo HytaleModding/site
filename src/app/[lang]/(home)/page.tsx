@@ -1,3 +1,5 @@
+import { DiscordEmbed } from "@/components/discord-embed";
+import { homePreview } from "./preview";
 import { socialPreview } from "./social-preview";
 import { ViewTransition } from "react";
 import Link from "next/link";
@@ -71,6 +73,7 @@ export default async function HomePage({
       : (deepMerge(baseMessages, getMessages(lang)) as Messages);
   return (
     <div className="flex flex-1 flex-col">
+      <DiscordEmbed {...homePreview} />
       <Spotlight />
       <div className="relative container mx-auto flex h-192 max-h-[calc(100svh-9rem)] min-h-fit flex-col items-center justify-center px-4 py-20 md:max-h-[calc(100vh-21rem)] md:px-12 md:py-32">
         <div className="hidden md:block">

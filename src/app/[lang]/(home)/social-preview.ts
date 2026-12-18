@@ -6,7 +6,6 @@ export function socialPreview(
   return {
     openGraph: {
       type: "website",
-      siteName: "HytaleModding",
       url,
       images: [
         { url: "/og.png", width: 1951, height: 651, alt: "HytaleModding Logo" },

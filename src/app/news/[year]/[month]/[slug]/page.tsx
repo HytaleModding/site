@@ -1,3 +1,4 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import { ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -99,6 +100,10 @@ export default async function NewsPostPage({
 
   return (
     <main className="relative flex flex-1 overflow-hidden">
+      <DiscordEmbed
+        title={blog.frontmatter.title}
+        description={blog.frontmatter.description}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

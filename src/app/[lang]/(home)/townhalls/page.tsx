@@ -1,16 +1,17 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import TownHallsArchive from "@/components/TownHallsArchive";
 import { getMessages, Messages } from "@/lib/locale";
 import { getTownHallsWithReports } from "@/lib/townhall-reports";
 import { deepMerge } from "@/lib/utils";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "Town Halls | HytaleModding",
   description:
     "Watch and explore HytaleModding town halls, community events, and developer discussions.",
   alternates: { canonical: "/townhalls" },
   openGraph: { type: "website", url: "/townhalls", siteName: "HytaleModding" },
-};
+} satisfies Metadata;
 
 export default async function Page({
   params,
@@ -26,9 +27,12 @@ export default async function Page({
       : (deepMerge(baseMessages, getMessages(lang)) as Messages);
 
   return (
-    <TownHallsArchive
-      messages={messages.home.townHalls}
-      townHalls={townHalls}
-    />
+    <>
+      <DiscordEmbed title={metadata.title} description={metadata.description} />
+      <TownHallsArchive
+        messages={messages.home.townHalls}
+        townHalls={townHalls}
+      />
+    </>
   );
 }

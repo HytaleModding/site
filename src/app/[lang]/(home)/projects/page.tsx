@@ -1,3 +1,4 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import { ExternalLinkIcon } from "lucide-react";
 import { Spotlight } from "@/components/ui/spotlight-new";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,10 @@ export default async function ProjectsPage({
 
   return (
     <div className="relative flex flex-1 overflow-hidden">
+      <DiscordEmbed
+        title="Projects"
+        description="Explore community projects."
+      />
       <GitInfoButton />
       <Spotlight />
       <div className="container mx-auto flex flex-1 flex-col items-center gap-8 px-12 py-8 lg:flex-row lg:justify-between lg:py-0">

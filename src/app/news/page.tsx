@@ -1,3 +1,5 @@
+import { DiscordEmbed } from "@/components/discord-embed";
+import { newsPreview } from "./preview";
 import { ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +22,7 @@ export default async function NewsPage() {
 
   return (
     <main className="relative flex flex-1 overflow-hidden">
+      <DiscordEmbed {...newsPreview} />
       <div className="blogs-hytale-background pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-screen overflow-hidden">
         <Image
           src="/assets/blogs/background/sunlight-through-trees.jpg"

@@ -1,3 +1,4 @@
+import { DiscordEmbed } from "@/components/discord-embed";
 import { source } from "@/lib/source";
 import {
   DocsBody,
@@ -36,6 +37,10 @@ export default async function Page(
 
   return (
     <>
+      <DiscordEmbed
+        title={page.data.title}
+        description={page.data.description}
+      />
       <Image
         src="/assets/official-documentation/background/content-lower.webp"
         alt="Background"
