@@ -1,3 +1,4 @@
+import { socialPreview } from "./social-preview";
 import { ViewTransition } from "react";
 import Link from "next/link";
 import {
@@ -53,7 +54,7 @@ export async function generateMetadata({
         uk: "/uk-UA",
       },
     },
-    openGraph: { url: pathname },
+    ...socialPreview(pathname),
   };
 }
 

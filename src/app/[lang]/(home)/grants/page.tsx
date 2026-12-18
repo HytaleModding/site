@@ -1,3 +1,4 @@
+import { socialPreview } from "../social-preview";
 import type { Metadata } from "next";
 import { ApplyToday } from "./apply-today";
 import { ElligibilityRequirements } from "./elligibility-requirements";
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   description:
     "The HytaleModding Grant Program funds creators building mods, tools, content packs, and community projects for Hytale.",
   alternates: { canonical: "/en/grants" },
-  openGraph: { type: "website", url: "/en/grants", siteName: "HytaleModding" },
+  ...socialPreview("/en/grants"),
 };
 
 export default function Home() {
